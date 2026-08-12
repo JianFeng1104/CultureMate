@@ -1,6 +1,22 @@
 {% extends "base.html" %}
 {% block title %}CultureMate · 语言文化交流平台{% endblock %}
 {% block content %}
-<section class="hero"><p>LANGUAGE MEETS CULTURE</p><h1>从互补的语言开始，认识更大的世界。</h1></section>
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">LANGUAGE MEETS CULTURE</p>
+    <h1>从互补的语言开始，<em>认识更大的世界。</em></h1>
+    <p class="hero-lead">告诉我们你会什么、想学什么。CultureMate 用简单透明的规则找到语言需求互补的人，让一次正式邀请开启真实的文化交流。</p>
+    <div class="button-row"><a class="button button-primary" href="{{ url_for('auth.register') }}">建立我的语言资料</a><a class="button button-ghost" href="{{ url_for('auth.login') }}">已有账号</a></div>
+  </div>
+  <aside class="language-orbit">
+    <div class="orbit-center"><strong>你好</strong><span>Hello · こんにちは</span></div>
+    <span class="word word-one">Bonjour</span><span class="word word-two">Hola</span><span class="word word-three">안녕하세요</span><span class="word word-four">Selamat datang</span>
+  </aside>
+</section>
+<section class="principles">
+  <article><span>01</span><h2>建立语言资料</h2><p>选择母语、学习语言和兴趣，不要求真实身份材料。</p></article>
+  <article><span>02</span><h2>发现互补伙伴</h2><p>优先展示“对方会我想学，对方想学我会”的用户。</p></article>
+  <article><span>03</span><h2>正式确认关系</h2><p>发送邀请，由对方自主接受或拒绝，状态对双方透明。</p></article>
+</section>
 {% endblock %}
 

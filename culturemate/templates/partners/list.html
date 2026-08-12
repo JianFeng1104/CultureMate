@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}我的伙伴 · CultureMate{% endblock %}
+{% block content %}
+<section class="page-head"><p class="eyebrow">MY PARTNERS</p><h1>我的语言伙伴</h1><p>这里仅展示双方已正式确认的伙伴关系。</p></section>
+{% if partner_cards %}<div class="partner-grid">{% for card in partner_cards %}<article class="partner-card"><div class="partner-portrait"><span>{{ card.user.display_name[0]|upper }}</span><small>PARTNER</small></div><div><h2>{{ card.user.display_name }}</h2><span class="username">@{{ card.user.username }}</span><p>{{ card.user.bio or '这位伙伴还没有填写简介。' }}</p><div class="compact-languages"><div><small>母语</small>{% for entry in card.user.native_entries %}<span>{{ entry.language.name_zh }}</span>{% endfor %}</div><div><small>学习</small>{% for entry in card.user.learning_entries %}<span>{{ entry.language.name_zh }}</span>{% endfor %}</div></div><a class="card-link" href="{{ url_for('main.public_profile', user_id=card.user.id) }}">查看完整资料 →</a></div></article>{% endfor %}</div>
+{% else %}<div class="empty-state"><span>伴</span><h2>还没有已确认的语言伙伴</h2><p>从互补候选人中选择合适的人并发送邀请。</p><a class="button button-primary" href="{{ url_for('main.discover') }}">发现伙伴</a></div>{% endif %}
+{% endblock %}
+

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}创建账号 · CultureMate{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-copy"><p class="eyebrow">BEGIN HERE</p><h1>每一种语言，都是另一种看世界的方式。</h1><p>创建账号后，只需选择母语和学习语言即可开始发现伙伴。</p></div>
+  <form class="form-card" method="post" novalidate>
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <label>用户名 <span>3–30 个字符</span><input name="username" maxlength="30" autocomplete="username" required value="{{ request.form.get('username', '') }}"></label>
+    <label>公开昵称 <span>2–40 个字符</span><input name="display_name" maxlength="40" required value="{{ request.form.get('display_name', '') }}"></label>
+    <label>邮箱<input type="email" name="email" maxlength="120" autocomplete="email" required value="{{ request.form.get('email', '') }}"></label>
+    <label>密码 <span>至少 8 位，包含字母和数字</span><input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+    <button class="button button-primary button-full" type="submit">创建账号并设置语言</button>
+    <p class="form-note">已有账号？<a href="{{ url_for('auth.login') }}">登录</a></p>
+  </form>
+</section>
+{% endblock %}
+

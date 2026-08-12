@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}发现伙伴 · CultureMate{% endblock %}
+{% block content %}
+<section class="page-head split-head"><div><p class="eyebrow">DISCOVER PEOPLE</p><h1>发现语言伙伴</h1><p>互补匹配会优先排列，但最终选择始终由你决定。</p></div><a class="button button-ghost" href="{{ url_for('main.profile') }}">调整我的语言</a></section>
+<form class="filter-bar" method="get">
+  <label>对方母语<select name="native"><option value="">不限</option>{% for language in languages %}<option value="{{ language.code }}" {% if native_filter == language.code %}selected{% endif %}>{{ language.name_zh }}</option>{% endfor %}</select></label>
+  <label>对方学习<select name="learning"><option value="">不限</option>{% for language in languages %}<option value="{{ language.code }}" {% if learning_filter == language.code %}selected{% endif %}>{{ language.name_zh }}</option>{% endfor %}</select></label>
+  <button class="button button-dark" type="submit">筛选</button>
+  {% if native_filter or learning_filter %}<a href="{{ url_for('main.discover') }}">清除</a>{% endif %}
+</form>
+{% if cards %}<div class="people-grid">{% for card in cards %}
+  <article class="person-card {% if card.exact_match %}exact-card{% endif %}">
+    <div class="person-top"><span class="card-avatar">{{ card.user.display_name[0]|upper }}</span>{% if card.exact_match %}<span class="match-badge">互补匹配</span>{% else %}<span class="open-badge">可探索</span>{% endif %}</div>
+    <h2><a href="{{ url_for('main.public_profile', user_id=card.user.id) }}">{{ card.user.display_name }}</a></h2><span class="username">@{{ card.user.username }}</span>
+    <p class="match-reason">{{ card.match_reason }}</p>
+    <div class="compact-languages"><div><small>母语</small>{% for entry in card.user.native_entries %}<span>{{ entry.language.name_zh }}</span>{% endfor %}</div><div><small>学习</small>{% for entry in card.user.learning_entries %}<span>{{ entry.language.name_zh }}</span>{% endfor %}</div></div>
+    {% if card.user.interest_tags %}<div class="tags compact-tags">{% for tag in card.user.interest_tags[:3] %}<span>{{ tag }}</span>{% endfor %}</div>{% endif %}
+    <a class="card-link" href="{{ url_for('main.public_profile', user_id=card.user.id) }}">{% if card.relationship == 'ACCEPTED' %}已是伙伴 · 查看资料{% elif card.relationship == 'PENDING' %}邀请待处理 · 查看{% else %}查看资料并邀请{% endif %} →</a>
+  </article>
+{% endfor %}</div>
+{% else %}<div class="empty-state"><span>文</span><h2>暂时没有符合条件的用户</h2><p>尝试清除筛选，或稍后等待更多人加入。</p><a class="button button-primary" href="{{ url_for('main.discover') }}">查看全部</a></div>{% endif %}
+{% endblock %}
+

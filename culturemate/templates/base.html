@@ -7,8 +7,30 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
-  <header><a href="/" class="brand">CultureMate</a></header>
-  <main>{% block content %}{% endblock %}</main>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a href="{{ url_for('main.home') }}" class="brand">Culture<span>Mate</span></a>
+      <nav aria-label="主导航">
+        {% if g.user %}
+          <a href="{{ url_for('main.discover') }}">发现伙伴</a>
+          <a href="{{ url_for('main.profile') }}">我的资料</a>
+          <a href="{{ url_for('main.invitations') }}">邀请</a>
+          <a href="{{ url_for('main.partners') }}">伙伴</a>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="link-button" type="submit">退出</button></form>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}">登录</a>
+          <a class="nav-cta" href="{{ url_for('auth.register') }}">创建资料</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flash-stack" aria-live="polite">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer><div><strong>CultureMate MVP</strong><span>语言是开始，理解是目的。</span></div></footer>
 </body>
 </html>
 

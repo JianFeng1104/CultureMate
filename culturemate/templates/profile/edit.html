@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}我的资料 · CultureMate{% endblock %}
+{% block content %}
+<section class="page-head"><p class="eyebrow">MY LANGUAGE PROFILE</p><h1>我的语言资料</h1><p>资料越清晰，互补匹配越准确。母语与学习语言至少各选一种。</p></section>
+<form class="profile-form" method="post" novalidate>
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+  <section class="form-section"><span class="step">01</span><div><h2>关于你</h2><p>公开资料只需要帮助对方判断是否适合交流。</p></div><div class="field-stack">
+    <label>公开昵称<input name="display_name" maxlength="40" required value="{{ request.form.get('display_name', g.user.display_name) }}"></label>
+    <label>个人简介 <span>最多 500 字</span><textarea name="bio" maxlength="500" rows="5" placeholder="介绍你的城市、学习目标或希望交流的话题。">{{ request.form.get('bio', g.user.bio) }}</textarea></label>
+    <label>兴趣标签 <span>用逗号分隔，最多 10 个</span><input name="interests" maxlength="300" placeholder="电影, 旅行, 摄影" value="{{ request.form.get('interests', g.user.interests) }}"></label>
+  </div></section>
+  <section class="form-section"><span class="step">02</span><div><h2>我的母语</h2><p>最多选择 3 种。</p></div><div class="language-grid">{% for language in languages %}<label class="language-option"><input type="checkbox" name="native_languages" value="{{ language.id }}" {% if language.id in selected_native %}checked{% endif %}><span><strong>{{ language.name_zh }}</strong><small>{{ language.name_en }}</small></span></label>{% endfor %}</div></section>
+  <section class="form-section"><span class="step">03</span><div><h2>正在学习</h2><p>最多选择 5 种，不能与母语重复。</p></div><div class="language-grid">{% for language in languages %}<label class="language-option"><input type="checkbox" name="learning_languages" value="{{ language.id }}" {% if language.id in selected_learning %}checked{% endif %}><span><strong>{{ language.name_zh }}</strong><small>{{ language.name_en }}</small></span></label>{% endfor %}</div></section>
+  <div class="save-bar"><span>保存后将重新计算你的互补候选人。</span><button class="button button-primary" type="submit">保存并发现伙伴</button></div>
+</form>
+{% endblock %}
+
