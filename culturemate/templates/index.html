@@ -3,20 +3,22 @@
 {% block content %}
 <section class="hero">
   <div class="hero-copy">
-    <p class="eyebrow">LANGUAGE MEETS CULTURE</p>
-    <h1>从互补的语言开始，<em>认识更大的世界。</em></h1>
-    <p class="hero-lead">告诉我们你会什么、想学什么。CultureMate 用简单透明的规则找到语言需求互补的人，让一次正式邀请开启真实的文化交流。</p>
-    <div class="button-row"><a class="button button-primary" href="{{ url_for('auth.register') }}">建立我的语言资料</a><a class="button button-ghost" href="{{ url_for('auth.login') }}">已有账号</a></div>
+    <div class="issue-line"><span>ISSUE 02</span><span>SHANGHAI · 2026</span><span>OPEN TO THE WORLD</span></div>
+    <p class="eyebrow">A LETTER TO SOMEONE NEW</p>
+    <h1>用一种语言，<br><em>打开另一种生活。</em></h1>
+    <p class="hero-lead">写下你会的语言、正在学习的语言，以及真正感兴趣的事。我们负责找到互补的人，是否开始交流，始终由你们决定。</p>
+    <div class="button-row"><a class="button button-primary" href="{{ url_for('auth.register') }}">写下我的第一封资料</a><a class="button button-ghost" href="{{ url_for('auth.login') }}">打开已有信箱</a></div>
   </div>
-  <aside class="language-orbit">
-    <div class="orbit-center"><strong>你好</strong><span>Hello · こんにちは</span></div>
-    <span class="word word-one">Bonjour</span><span class="word word-two">Hola</span><span class="word word-three">안녕하세요</span><span class="word word-four">Selamat datang</span>
+  <aside class="postcard-stage" aria-label="语言明信片">
+    <article class="postcard back-card"><span class="postcard-number">02</span><strong>言葉</strong><small>TOKYO → SHANGHAI</small></article>
+    <article class="postcard middle-card"><div class="stamp">CM<br><small>2026</small></div><p>Different words.<br>The same curiosity.</p><span class="address-lines"></span></article>
+    <article class="postcard front-card"><header><span>POSTCARD</span><b>文化通信</b></header><h2>你好，<br>Hello!</h2><p>我们从互补的语言开始，慢慢认识彼此真实的生活。</p><footer><span>中文</span><span>English</span><span>日本語</span></footer></article>
   </aside>
 </section>
+<div class="language-ticker" aria-hidden="true"><span>你好</span><i>✳</i><span>HELLO</span><i>✳</i><span>BONJOUR</span><i>✳</i><span>HOLA</span><i>✳</i><span>こんにちは</span><i>✳</i><span>안녕하세요</span></div>
 <section class="principles">
-  <article><span>01</span><h2>建立语言资料</h2><p>选择母语、学习语言和兴趣，不要求真实身份材料。</p></article>
-  <article><span>02</span><h2>发现互补伙伴</h2><p>优先展示“对方会我想学，对方想学我会”的用户。</p></article>
-  <article><span>03</span><h2>正式确认关系</h2><p>发送邀请，由对方自主接受或拒绝，状态对双方透明。</p></article>
+  <article><span>第一封</span><h2>写语言资料</h2><p>选择母语、学习语言和兴趣，不要求证件与真实姓名。</p></article>
+  <article><span>第二封</span><h2>发现互补的人</h2><p>对方会我想学的，而对方也恰好想学我会的。</p></article>
+  <article><span>第三封</span><h2>确认伙伴关系</h2><p>正式发出邀请，由对方自主接受或拒绝，不自动配对。</p></article>
 </section>
 {% endblock %}
-

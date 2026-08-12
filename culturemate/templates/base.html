@@ -7,15 +7,16 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
+  <div class="paper-noise" aria-hidden="true"></div>
   <header class="site-header">
     <div class="nav-shell">
-      <a href="{{ url_for('main.home') }}" class="brand">Culture<span>Mate</span></a>
+      <a href="{{ url_for('main.home') }}" class="brand"><span class="brand-seal">文</span><span>CultureMate<small>INTERNATIONAL CORRESPONDENCE CLUB</small></span></a>
       <nav aria-label="主导航">
         {% if g.user %}
-          <a href="{{ url_for('main.discover') }}">发现伙伴</a>
-          <a href="{{ url_for('main.profile') }}">我的资料</a>
-          <a href="{{ url_for('main.invitations') }}">邀请</a>
-          <a href="{{ url_for('main.partners') }}">伙伴</a>
+          <a href="{{ url_for('main.discover') }}"><b>01</b>发现伙伴</a>
+          <a href="{{ url_for('main.profile') }}"><b>02</b>我的资料</a>
+          <a href="{{ url_for('main.invitations') }}"><b>03</b>邀请</a>
+          <a href="{{ url_for('main.partners') }}"><b>04</b>伙伴</a>
           <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="link-button" type="submit">退出</button></form>
         {% else %}
           <a href="{{ url_for('auth.login') }}">登录</a>
@@ -30,7 +31,6 @@
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
-  <footer><div><strong>CultureMate MVP</strong><span>语言是开始，理解是目的。</span></div></footer>
+  <footer><div><strong><span>文</span> CULTUREMATE / LETTER No.02</strong><p>语言是开始，理解是目的。<br><small>LANGUAGE IS THE BEGINNING. UNDERSTANDING IS THE DESTINATION.</small></p></div></footer>
 </body>
 </html>
-
