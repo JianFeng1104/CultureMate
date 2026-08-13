@@ -1,24 +1,27 @@
 {% extends "base.html" %}
 {% block title %}CultureMate · 语言文化交流平台{% endblock %}
 {% block content %}
-<section class="hero">
-  <div class="hero-copy">
-    <div class="issue-line"><span>ISSUE 02</span><span>SHANGHAI · 2026</span><span>OPEN TO THE WORLD</span></div>
-    <p class="eyebrow">A LETTER TO SOMEONE NEW</p>
-    <h1>用一种语言，<br><em>打开另一种生活。</em></h1>
-    <p class="hero-lead">写下你会的语言、正在学习的语言，以及真正感兴趣的事。我们负责找到互补的人，是否开始交流，始终由你们决定。</p>
-    <div class="button-row"><a class="button button-primary" href="{{ url_for('auth.register') }}">写下我的第一封资料</a><a class="button button-ghost" href="{{ url_for('auth.login') }}">打开已有信箱</a></div>
+<section class="culture-hero">
+  <div class="hero-heading">
+    <p class="eyebrow">LANGUAGE EXCHANGE, AT A HUMAN PACE.</p>
+    <h1>学习一门语言，<br><em>从认识一个人开始。</em></h1>
   </div>
-  <aside class="postcard-stage" aria-label="语言明信片">
-    <article class="postcard back-card"><span class="postcard-number">02</span><strong>言葉</strong><small>TOKYO → SHANGHAI</small></article>
-    <article class="postcard middle-card"><div class="stamp">CM<br><small>2026</small></div><p>Different words.<br>The same curiosity.</p><span class="address-lines"></span></article>
-    <article class="postcard front-card"><header><span>POSTCARD</span><b>文化通信</b></header><h2>你好，<br>Hello!</h2><p>我们从互补的语言开始，慢慢认识彼此真实的生活。</p><footer><span>中文</span><span>English</span><span>日本語</span></footer></article>
-  </aside>
+  <div class="hero-aside">
+    <p>分享你会的语言、想学的语言和真正感兴趣的话题。我们展示可能合拍的人，认识谁由你自己决定。</p>
+    <div class="button-row"><a class="button button-primary" href="{{ url_for('auth.register') }}">创建语言资料</a><a class="text-link" href="{{ url_for('auth.login') }}">已有账号 →</a></div>
+  </div>
+  <figure class="hero-photo">
+    <img src="{{ url_for('static', filename='img/cafe-conversation.jpg') }}" alt="几位朋友在咖啡馆轻松交谈">
+    <figcaption><span>Conversation, not conversion.</span><span>让一次真实对话，成为学习的开始。</span></figcaption>
+  </figure>
 </section>
-<div class="language-ticker" aria-hidden="true"><span>你好</span><i>✳</i><span>HELLO</span><i>✳</i><span>BONJOUR</span><i>✳</i><span>HOLA</span><i>✳</i><span>こんにちは</span><i>✳</i><span>안녕하세요</span></div>
+<section class="manifesto">
+  <p class="eyebrow">A BETTER WAY TO MEET</p>
+  <h2>不替你做决定，也不制造虚假的亲密。<br>只是让两个愿意交流的人，更容易遇见。</h2>
+</section>
 <section class="principles">
-  <article><span>第一封</span><h2>写语言资料</h2><p>选择母语、学习语言和兴趣，不要求证件与真实姓名。</p></article>
-  <article><span>第二封</span><h2>发现互补的人</h2><p>对方会我想学的，而对方也恰好想学我会的。</p></article>
-  <article><span>第三封</span><h2>确认伙伴关系</h2><p>正式发出邀请，由对方自主接受或拒绝，不自动配对。</p></article>
+  <article><span>写资料</span><h2>先介绍真实的自己</h2><p>选择母语、学习语言和兴趣。不要求证件，也无需公开真实姓名。</p></article>
+  <article><span>找伙伴</span><h2>看见互补，也看见兴趣</h2><p>语言互补只是线索；生活方式和共同话题同样重要。</p></article>
+  <article><span>发邀请</span><h2>关系由双方确认</h2><p>每一次邀请都可以接受或拒绝，平台不会自动建立伙伴关系。</p></article>
 </section>
 {% endblock %}
