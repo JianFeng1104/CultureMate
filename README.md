@@ -24,6 +24,26 @@ The DeepSeek Match Assistant translates natural language into read-only Service 
 - DeepSeek V4 Flash Match Assistant with real read-only Tool Calling.
 - Independent Alembic history, CSRF and SQLite foreign-key enforcement.
 
+## Demo Preview
+
+### Reciprocal Partner Discovery
+
+![CultureMate reciprocal partner discovery and match scores](docs/screenshots/discover.png)
+
+Discover ranks reciprocal language partners with deterministic language, interest and learning-level scoring; Emma and Amir are real seeded Demo profiles.
+
+### Public Profile and Score Breakdown
+
+![CultureMate public partner profile and score breakdown](docs/screenshots/partner-profile.png)
+
+The public profile exposes only allowed profile fields and explains the `/60`, `/30` and `/10` Match Score components.
+
+### Read-only Match Assistant
+
+![CultureMate read-only match assistant](docs/screenshots/match-assistant.png)
+
+The Match Assistant translates natural-language requirements into read-only Service calls while trusted user identity remains in the authenticated server context.
+
 ## Engineering Highlights
 
 - Normalized many-to-many language modeling preserves language direction and level.
@@ -174,7 +194,7 @@ python scripts\deepseek_agent_smoke.py --user-id 1
 python -m pytest -q
 ```
 
-Current result: **104 passed**. Automated tests block the real DeepSeek transport and use Fake Clients. Coverage includes authentication, language/profile validation, pair uniqueness, invitation permissions, relationship lifecycle, migrations, Match Engine ranking, trusted Agent context, Prompt Injection hardening and production-readiness behavior.
+Current result: **105 passed**. Automated tests block the real DeepSeek transport and use Fake Clients. Coverage includes authentication, language/profile validation, pair uniqueness, invitation permissions, relationship lifecycle, migrations, Match Engine ranking, trusted Agent context, Prompt Injection hardening and production-readiness behavior.
 
 ## Project Structure
 

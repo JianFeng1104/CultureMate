@@ -1,15 +1,13 @@
-# CultureMate Portfolio Screenshot Checklist
+# CultureMate Portfolio Screenshots
 
-Capture screenshots only from demo data. Do not include browser cookies, environment variables, API keys or terminal secrets.
+Captured from the locally running Flask application at a 1440 × 1000 desktop viewport using only `seed-demo` data.
 
-| Suggested filename | Page | What it demonstrates |
+| File | Page | What it demonstrates |
 |---|---|---|
-| `01-profile.png` | Profile editor | Native/learning language modeling, levels and interests |
-| `02-discover.png` | Discover | Reciprocal-first partner discovery and filters |
-| `03-match-score.png` | Candidate card/profile | Deterministic language, interest and level score breakdown |
-| `04-partner-profile.png` | Public profile | Safe public DTO and relationship-aware actions |
-| `05-invitations.png` | Invitations / Partners | Directional invitation and relationship lifecycle |
-| `06-assistant-input.png` | Match Assistant | Authenticated SSR Agent and read-only boundary |
-| `07-assistant-result.png` | Match Assistant result | DeepSeek explanation backed by real Service results |
+| `profile.png` | Public profile | Display name, bio, interests, native language and learning level |
+| `discover.png` | Discover | Reciprocal-first ranking with Emma at 90% and Amir at 80% |
+| `partner-profile.png` | Partner profile | Safe public fields and the deterministic `/60`, `/30`, `/10` breakdown |
+| `partner-requests.png` | Invitations | Real seeded `PENDING` and `ACCEPTED` relationship states |
+| `match-assistant.png` | Match Assistant | Authenticated read-only Assistant UI with a populated Demo question |
 
-Use a desktop viewport for the main set and optionally add one mobile-width screenshot to show responsive behavior.
+No DeepSeek request was submitted for this capture, so no generated answer is presented as a screenshot. The images contain no API key, real email address, cookie, CSRF value, terminal output or production database data.

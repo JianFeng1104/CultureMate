@@ -1,14 +1,11 @@
-# 建议截图清单
+# CultureMate 真实页面截图
 
-实习答辩前可在此目录补充：
+本目录中的 PNG 均来自当前 Flask 项目的本地运行页面，使用 `seed-demo` 生成的虚构数据：
 
-1. `01-home.png` — 首页
-2. `02-language-profile.png` — Native / Learning 设置
-3. `03-discover.png` — 互补候选人与匹配原因
-4. `04-public-profile.png` — 公开资料与邀请
-5. `05-invitations.png` — 接受 / 拒绝
-6. `06-partners.png` — 双方伙伴列表
-7. `07-mobile.png` — 手机窄屏界面
+- `profile.png`
+- `discover.png`
+- `partner-profile.png`
+- `partner-requests.png`
+- `match-assistant.png`
 
-截图不要包含真实邮箱、住址或其他敏感信息。
-
+截图不包含真实邮箱、API Key、Cookie、CSRF Token、终端或正式数据库数据。
