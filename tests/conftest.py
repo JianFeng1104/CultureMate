@@ -3,7 +3,17 @@ from sqlalchemy import select
 
 from culturemate import create_app
 from culturemate.extensions import db
-from culturemate.models import Language
+from culturemate.models import Language, ensure_languages
+
+
+@pytest.fixture(autouse=True)
+def block_real_deepseek_http(monkeypatch):
+    """Fail immediately if an automated test reaches the real provider transport."""
+
+    def blocked_urlopen(*_args, **_kwargs):
+        pytest.fail("Automated tests must not call the real DeepSeek API.")
+
+    monkeypatch.setattr("culturemate.agent.client.urlopen", blocked_urlopen)
 
 
 @pytest.fixture()
@@ -13,9 +23,12 @@ def app():
             "TESTING": True,
             "SECRET_KEY": "test-secret",
             "SQLALCHEMY_DATABASE_URI": "sqlite://",
+            "DEEPSEEK_API_KEY": "",
         }
     )
     with app.app_context():
+        db.create_all()
+        ensure_languages()
         yield app
         db.session.remove()
         db.drop_all()
@@ -87,5 +100,7 @@ def set_profile(app, client, native=("zh",), learning=("en",), **overrides):
         "native_languages": [str(language_ids[code]) for code in native],
         "learning_languages": [str(language_ids[code]) for code in learning],
     }
+    levels = overrides.get("learning_levels", {})
+    for code in learning:
+        data[f"learning_level_{language_ids[code]}"] = levels.get(code, "BEGINNER")
     return post_with_csrf(client, "/profile", data)
-

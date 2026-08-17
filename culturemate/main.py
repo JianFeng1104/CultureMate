@@ -5,10 +5,18 @@ from sqlalchemy import delete, or_, select
 
 from .extensions import db
 from .models import Language, PartnerRequest, User, UserLanguage
+from .services import calculate_match_score, get_public_partner_profile, search_partners
 from .utils import clean_text, login_required, validate_csrf
 
 
 bp = Blueprint("main", __name__)
+LANGUAGE_LEVELS = (
+    ("BEGINNER", "初级"),
+    ("INTERMEDIATE", "中级"),
+    ("ADVANCED", "高级"),
+)
+LEVEL_LABELS = dict(LANGUAGE_LEVELS)
+DISCOVER_PAGE_SIZE = 12
 
 
 @bp.get("/")
@@ -29,6 +37,7 @@ def profile():
         interests, interest_error = _normalize_interests(request.form.get("interests", ""))
         native_ids = _integer_set(request.form.getlist("native_languages"))
         learning_ids = _integer_set(request.form.getlist("learning_languages"))
+        learning_levels = _learning_levels_from_form(learning_ids)
         valid_ids = {language.id for language in languages}
         error = _profile_error(
             display_name,
@@ -36,6 +45,7 @@ def profile():
             interest_error,
             native_ids,
             learning_ids,
+            learning_levels,
             valid_ids,
         )
         if error:
@@ -51,7 +61,12 @@ def profile():
                     for language_id in native_ids
                 ]
                 + [
-                    UserLanguage(user_id=g.user.id, language_id=language_id, type="LEARNING")
+                    UserLanguage(
+                        user_id=g.user.id,
+                        language_id=language_id,
+                        type="LEARNING",
+                        level=learning_levels[language_id],
+                    )
                     for language_id in learning_ids
                 ]
             )
@@ -69,11 +84,18 @@ def profile():
         if request.method == "POST"
         else {entry.language_id for entry in g.user.learning_entries}
     )
+    selected_levels = (
+        _learning_levels_from_form(selected_learning)
+        if request.method == "POST"
+        else {entry.language_id: entry.level for entry in g.user.learning_entries}
+    )
     return render_template(
         "profile/edit.html",
         languages=languages,
         selected_native=selected_native,
         selected_learning=selected_learning,
+        selected_levels=selected_levels,
+        language_levels=LANGUAGE_LEVELS,
     )
 
 
@@ -86,57 +108,54 @@ def discover():
 
     native_filter = clean_text(request.args.get("native"))
     learning_filter = clean_text(request.args.get("learning"))
+    interest_filter = clean_text(request.args.get("interest"))
     languages = db.session.scalars(select(Language).order_by(Language.name_zh)).all()
-    valid_codes = {language.code for language in languages}
-    native_filter = native_filter if native_filter in valid_codes else ""
-    learning_filter = learning_filter if learning_filter in valid_codes else ""
-
-    candidates = db.session.scalars(
-        select(User).where(User.id != g.user.id).order_by(User.created_at.desc())
-    ).all()
-    current_native = {entry.language_id for entry in g.user.native_entries}
-    current_learning = {entry.language_id for entry in g.user.learning_entries}
-    cards = []
-    for candidate in candidates:
-        candidate_native = {entry.language_id for entry in candidate.native_entries}
-        candidate_learning = {entry.language_id for entry in candidate.learning_entries}
-        if not candidate_native or not candidate_learning:
-            continue
-        candidate_native_codes = {entry.language.code for entry in candidate.native_entries}
-        candidate_learning_codes = {entry.language.code for entry in candidate.learning_entries}
-        if native_filter and native_filter not in candidate_native_codes:
-            continue
-        if learning_filter and learning_filter not in candidate_learning_codes:
-            continue
-
-        offers = candidate_native & current_learning
-        needs = candidate_learning & current_native
-        exact_match = bool(offers and needs)
-        pair = _pair_request(g.user.id, candidate.id)
-        cards.append(
-            {
-                "user": candidate,
-                "exact_match": exact_match,
-                "match_reason": _match_reason(candidate, offers, needs),
-                "relationship": pair.status if pair else None,
-            }
+    requested_page = request.args.get("page", 1, type=int) or 1
+    try:
+        result = search_partners(
+            current_user_id=g.user.id,
+            native_language=native_filter,
+            learning_language=learning_filter,
+            interests=interest_filter,
+            page=requested_page,
+            per_page=DISCOVER_PAGE_SIZE,
         )
-    cards.sort(key=lambda card: (not card["exact_match"], card["user"].display_name.lower()))
+    except ValueError:
+        flash("筛选条件无效，已显示全部可发现的伙伴。", "error")
+        native_filter = learning_filter = interest_filter = ""
+        result = search_partners(current_user_id=g.user.id, per_page=DISCOVER_PAGE_SIZE)
     return render_template(
         "discover/list.html",
-        cards=cards,
+        result=result,
         languages=languages,
         native_filter=native_filter,
         learning_filter=learning_filter,
+        interest_filter=interest_filter,
     )
 
 
 @bp.get("/users/<int:user_id>")
 @login_required
 def public_profile(user_id):
-    user = db.get_or_404(User, user_id)
-    relationship = None if user.id == g.user.id else _pair_request(g.user.id, user.id)
-    return render_template("profile/public.html", profile_user=user, relationship=relationship)
+    try:
+        profile_user = get_public_partner_profile(user_id)
+    except LookupError:
+        abort(404)
+    relationship = None if user_id == g.user.id else _pair_request(g.user.id, user_id)
+    match = None
+    if (
+        user_id != g.user.id
+        and g.user.has_complete_language_profile
+        and profile_user["native_languages"]
+        and profile_user["learning_languages"]
+    ):
+        match = calculate_match_score(g.user.id, user_id)
+    return render_template(
+        "profile/public.html",
+        profile_user=profile_user,
+        relationship=relationship,
+        match=match,
+    )
 
 
 @bp.post("/users/<int:user_id>/invite")
@@ -221,6 +240,23 @@ def handle_invitation(request_id, action):
     return redirect(url_for("main.invitations"))
 
 
+@bp.post("/invitations/<int:request_id>/cancel")
+@login_required
+def cancel_invitation(request_id):
+    validate_csrf()
+    invitation = db.get_or_404(PartnerRequest, request_id)
+    if invitation.sender_id != g.user.id:
+        abort(403)
+    if invitation.status != "PENDING":
+        flash("只有等待处理的邀请可以取消。", "info")
+    else:
+        invitation.status = "CANCELLED"
+        invitation.handled_at = datetime.now(UTC)
+        db.session.commit()
+        flash("伙伴邀请已取消。", "success")
+    return redirect(url_for("main.invitations"))
+
+
 @bp.get("/partners")
 @login_required
 def partners():
@@ -241,6 +277,24 @@ def partners():
     return render_template("partners/list.html", partner_cards=partner_cards)
 
 
+@bp.post("/partners/<int:request_id>/remove")
+@login_required
+def remove_partner(request_id):
+    validate_csrf()
+    relationship = db.get_or_404(PartnerRequest, request_id)
+    if g.user.id not in {relationship.sender_id, relationship.receiver_id}:
+        abort(403)
+    if relationship.status != "ACCEPTED":
+        flash("只有已建立的伙伴关系可以解除。", "info")
+    else:
+        other = relationship.other_user(g.user.id)
+        relationship.status = "REMOVED"
+        relationship.handled_at = datetime.now(UTC)
+        db.session.commit()
+        flash(f"已解除与 {other.display_name} 的伙伴关系。", "success")
+    return redirect(url_for("main.partners"))
+
+
 def _pair_request(first_id, second_id):
     low_id, high_id = PartnerRequest.pair_ids(first_id, second_id)
     return db.session.scalar(
@@ -251,18 +305,6 @@ def _pair_request(first_id, second_id):
     )
 
 
-def _match_reason(candidate, offers, needs):
-    offered_names = [
-        entry.language.name_zh for entry in candidate.native_entries if entry.language_id in offers
-    ]
-    needed_names = [
-        entry.language.name_zh for entry in candidate.learning_entries if entry.language_id in needs
-    ]
-    if offered_names and needed_names:
-        return f"TA 会说{'、'.join(offered_names)}，并正在学习你会的{'、'.join(needed_names)}"
-    return "语言资料完整，可以查看资料后自主决定是否邀请"
-
-
 def _integer_set(values):
     result = set()
     for value in values:
@@ -271,6 +313,13 @@ def _integer_set(values):
         except (TypeError, ValueError):
             continue
     return result
+
+
+def _learning_levels_from_form(learning_ids):
+    return {
+        language_id: clean_text(request.form.get(f"learning_level_{language_id}")).upper()
+        for language_id in learning_ids
+    }
 
 
 def _normalize_interests(value):
@@ -286,7 +335,10 @@ def _normalize_interests(value):
             items.append(item)
     if len(items) > 10:
         return "", "兴趣标签最多填写 10 个。"
-    return ",".join(items), None
+    normalized = ",".join(items)
+    if len(normalized) > 300:
+        return "", "兴趣标签总长度不能超过 300 个字符。"
+    return normalized, None
 
 
 def _profile_error(
@@ -295,6 +347,7 @@ def _profile_error(
     interest_error,
     native_ids,
     learning_ids,
+    learning_levels,
     valid_ids,
 ):
     if not 2 <= len(display_name) <= 40:
@@ -311,5 +364,6 @@ def _profile_error(
         return "同一种语言不能同时标记为母语和学习语言。"
     if len(native_ids) > 3 or len(learning_ids) > 5:
         return "母语最多选择 3 种，学习语言最多选择 5 种。"
+    if any(learning_levels.get(language_id) not in LEVEL_LABELS for language_id in learning_ids):
+        return "请为每一种学习语言选择有效的熟练程度。"
     return None
-

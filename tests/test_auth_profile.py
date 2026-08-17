@@ -1,9 +1,22 @@
 from sqlalchemy import select
 
 from culturemate.extensions import db
+from culturemate.main import _normalize_interests
 from culturemate.models import Language, User, UserLanguage
 
 from .conftest import post_with_csrf, set_profile
+
+
+def _interest_string(lengths):
+    return ",".join(f"{index}" + "x" * (length - 1) for index, length in enumerate(lengths))
+
+
+def test_session_cookie_name_is_project_specific(app, client):
+    assert app.config["SESSION_COOKIE_NAME"] == "culturemate_session"
+    response = client.get("/auth/login")
+    cookies = response.headers.getlist("Set-Cookie")
+    assert any(cookie.startswith("culturemate_session=") for cookie in cookies)
+    assert not any(cookie.startswith("tripmate_session=") for cookie in cookies)
 
 
 def test_registration_hashes_password_and_redirects_to_profile(app, client, auth):
@@ -97,9 +110,47 @@ def test_profile_save_normalizes_interests(app, client, auth):
         assert db.session.scalar(select(db.func.count(UserLanguage.id))) == 3
 
 
+def test_interests_total_length_below_300_is_saved(app, client, auth):
+    auth.register()
+    interests = _interest_string([30] * 9 + [20])
+    assert len(interests) == 299
+    response = set_profile(app, client, interests=interests)
+    assert response.status_code == 302
+    with app.app_context():
+        assert db.session.scalar(select(User.interests)) == interests
+
+
+def test_interests_total_length_of_300_is_saved(app, client, auth):
+    auth.register()
+    interests = _interest_string([30] * 9 + [21])
+    assert len(interests) == 300
+    response = set_profile(app, client, interests=interests)
+    assert response.status_code == 302
+    with app.app_context():
+        assert db.session.scalar(select(User.interests)) == interests
+
+
+def test_normalize_interests_rejects_total_length_over_300():
+    interests = _interest_string([30] * 9 + [22])
+    assert len(interests) == 301
+    normalized, error = _normalize_interests(interests)
+    assert normalized == ""
+    assert error == "兴趣标签总长度不能超过 300 个字符。"
+
+
+def test_profile_rejects_ten_legal_tags_over_total_limit(app, client, auth):
+    auth.register()
+    interests = _interest_string([30] * 10)
+    assert len(interests) == 309
+    response = set_profile(app, client, interests=interests)
+    assert response.status_code == 200
+    assert "兴趣标签总长度不能超过 300 个字符" in response.get_data(as_text=True)
+    with app.app_context():
+        assert db.session.scalar(select(User.interests)) == ""
+
+
 def test_incomplete_profile_redirects_discovery(client, auth):
     auth.register()
     response = client.get("/partners/discover")
     assert response.status_code == 302
     assert response.headers["Location"].endswith("/profile")
-

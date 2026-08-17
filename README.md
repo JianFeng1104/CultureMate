@@ -1,222 +1,232 @@
-# CultureMate MVP
+# CultureMate
 
-CultureMate 是一个通过“母语 + 学习语言 + 兴趣”寻找互补文化交流伙伴的 Web MVP，按 `Social_Product_PRD_MVP_v1.0.docx` 的 **PRD 02** 实现。
+**A Flask language-exchange platform with normalized multilingual profiles, reciprocal partner matching, and a trusted-context DeepSeek match assistant.**
 
-核心闭环：
+## Overview
 
-> 注册 / 登录 → 设置语言资料 → 发现互补用户 → 发送伙伴邀请 → 对方接受或拒绝 → 双方看到 Partner 关系
+CultureMate helps language learners find exchange partners whose native and learning languages complement each other. Users build structured profiles with language direction, learning level and interests, discover candidates, exchange invitations and manage an explicit relationship lifecycle.
 
-本项目面向计算机科学本科实习展示，重点覆盖关系数据库建模、多对多语言关系、规则匹配、状态流转、身份权限、自动化测试和可复现运行环境。
+The project focuses on relational modeling rather than opaque recommendations. `UserLanguage` represents a normalized many-to-many language profile, while `PartnerRequest` combines directional invitations with a canonical undirected pair identity so A→B and B→A cannot create conflicting relationships. Reciprocal compatibility, exact common interests and learning levels feed an explainable deterministic Match Engine.
 
-## 已实现功能
+The DeepSeek Match Assistant translates natural language into read-only Service calls. It may search public candidates and explain real scores, but cannot edit profiles, send invitations or change relationships. The authenticated user's ID is supplied by trusted server context and is never chosen by the model.
 
-- 账号注册、登录、退出；密码使用安全哈希保存。
-- 创建和更新昵称、简介、兴趣标签。
-- 至少设置一种母语和一种学习语言；拦截同一种语言重复分类。
-- 规则匹配：优先展示“对方母语 = 我的学习语言，且对方学习语言 = 我的母语”的用户。
-- 按对方 Native / Learning 语言筛选候选人。
-- 查看公开用户资料、语言信息、兴趣和匹配原因。
-- 发送伙伴邀请；拦截自我邀请、同向或反向重复待处理邀请。
-- 只有邀请接收者可以接受或拒绝。
-- 接受后双方伙伴列表都出现对方；未经接受不会建立关系。
-- 拒绝后允许任一方重新发起邀请，但数据库仍只保留一个用户对关系。
-- CSRF、服务端输入校验、HttpOnly / SameSite Cookie、请求大小限制和友好错误页。
-- 响应式中文页面，可在电脑和手机浏览器中使用。
-- 4 个演示用户、互补语言资料、一条已接受关系和一条待处理邀请。
-- 16 项自动化测试。
+## Key Features
 
-## 技术栈
+- Session authentication and password hashing.
+- Public profile with display name, bio and normalized interest tags.
+- Native and learning languages modeled through `UserLanguage`.
+- `BEGINNER`, `INTERMEDIATE` and `ADVANCED` learning levels.
+- Reciprocal language compatibility and exact interest filtering.
+- Deterministic Match Score: language `/60`, interests `/30`, level `/10`.
+- Paginated reciprocal-first partner discovery with stable ranking.
+- `PENDING / ACCEPTED / REJECTED / CANCELLED / REMOVED` PartnerRequest lifecycle.
+- Invitation cancellation, rejection/re-invitation and partner removal.
+- DeepSeek V4 Flash Match Assistant with real read-only Tool Calling.
+- Independent Alembic history, CSRF and SQLite foreign-key enforcement.
 
-- Python 3.13
-- Flask 3.1 + Jinja
-- Flask-SQLAlchemy 3.1 + SQLite
-- HTML + CSS
-- pytest 8.4
-- Git
+## Engineering Highlights
 
-## 目录结构
+- Normalized many-to-many language modeling preserves language direction and level.
+- Canonical pair IDs model one relationship identity independently of invitation direction.
+- Search, public DTOs and Match Engine output are reused by Web pages and Agent tools.
+- The Match Agent receives `current_user_id` only from the authenticated Flask Session.
+- Agent tool schemas use canonical language codes from the existing language catalog.
+- Alembic manages Schema while fixed language records remain explicit seed data.
+
+## AI Agent Architecture
 
 ```text
-02_CultureMate_MVP/
-├─ run.py
-├─ requirements.txt
-├─ culturemate/
-│  ├─ __init__.py          # App Factory、配置和错误处理
-│  ├─ auth.py              # 注册、登录、退出
-│  ├─ models.py            # User / Language / UserLanguage / PartnerRequest
-│  ├─ main.py              # 资料、发现、邀请和伙伴流程
-│  ├─ commands.py          # 演示数据
-│  ├─ utils.py             # CSRF、登录保护和输入工具
-│  ├─ templates/
-│  └─ static/
-├─ tests/
-├─ scripts/
-│  ├─ setup_e_drive.ps1
-│  ├─ run_e_drive.ps1
-│  └─ test_e_drive.ps1
-├─ docs/
-│  ├─ ACCEPTANCE_TESTS.md
-│  └─ screenshots/
-└─ instance/               # SQLite 数据库，不提交 Git
+Natural Language Request
+        ↓
+DeepSeek V4 Flash
+        ↓
+Tool Calling
+        ↓
+Read-only Tool Registry + Trusted User Context
+        ↓
+Existing Partner Services
+        ↓
+SQLAlchemy → SQLite
 ```
 
-## 在 E 盘准备环境
+The LLM does not calculate language compatibility, common interests, relationship state or Match Score. Those values come from the deterministic Python Match Engine and persisted application data.
 
-PowerShell 中执行：
+Profile bios, display names and interests returned by tools are treated as untrusted application data. This reduces indirect Prompt Injection risk through defense-in-depth without claiming that all model-security risks can be eliminated.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Browser --> Routes[Flask SSR Routes]
+    Routes --> Services[Partner Services]
+    Services --> Models[SQLAlchemy Models]
+    Models --> DB[(SQLite)]
+    Browser --> Assistant[Match Assistant Route]
+    Assistant --> Runner[Bounded Agent Runner]
+    Runner <--> DeepSeek[DeepSeek API]
+    Runner --> Tools[Read-only Tool Registry]
+    Tools --> Services
+    Session[Authenticated Session] --> Runner
+```
+
+See [Architecture](docs/ARCHITECTURE.md) for layer responsibilities, pair identity and trusted-context details.
+
+## Technology Stack
+
+- Python 3.13
+- Flask 3.1 and Jinja2
+- Flask-SQLAlchemy / SQLAlchemy 2
+- Flask-Migrate / Alembic
+- SQLite
+- HTML, CSS and vanilla JavaScript
+- DeepSeek Chat Completions API with Tool Calling
+- Gunicorn production WSGI server
+- pytest
+
+## Security
+
+- Werkzeug password hashing and server-side authentication checks.
+- CSRF validation on profile and relationship mutations.
+- Independent `culturemate_session` cookie with `HttpOnly` and `SameSite=Lax`.
+- Production requires an environment Secret Key and enables `Secure` cookies.
+- Current-user identity is taken from the Flask Session, not LLM arguments.
+- Tool parameters use canonical language enums and strict type/range validation.
+- Public DTO and recursive private-field filtering before LLM access.
+- Explicit read-only tool allowlist with no dynamic function execution.
+- Indirect Prompt Injection defense treats Tool content as untrusted data.
+- `nosniff` and conservative referrer-policy response headers.
+
+Strict CSP and distributed Agent rate limiting remain future hardening work.
+
+## Local Setup — Windows PowerShell
 
 ```powershell
-cd E:\Internship_Projects\02_CultureMate_MVP
-Set-ExecutionPolicy -Scope Process Bypass
+git clone <your-repository-url>
+cd 02_CultureMate_MVP
+
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+
+$env:CULTUREMATE_ENV = "development"
+$env:CULTUREMATE_SECRET_KEY = "local-development-only"
+
+python -m flask --app run:app db upgrade
+python -m flask --app run:app seed-languages
+python -m flask --app run:app seed-demo
+python -m flask --app run:app run --debug --port 5001
+```
+
+Open <http://127.0.0.1:5001>. The E-drive workflow remains available:
+
+```powershell
 .\scripts\setup_e_drive.ps1
-```
-
-脚本会拒绝在非 E 盘目录运行，并将所有新增环境内容放在项目内部：
-
-- `.venv/`：Python 虚拟环境
-- `.cache/pip/`：pip 缓存
-- `.cache/pycache/`：Python 字节码
-- `.tmp/`：临时文件
-- `instance/culturemate.db`：SQLite 数据库
-
-当前电脑默认使用 `D:\Python313\python.exe` 创建虚拟环境。其他电脑可以指定 Python：
-
-```powershell
-.\scripts\setup_e_drive.ps1 -PythonExecutable "E:\Python313\python.exe"
-```
-
-## 电脑本地启动
-
-首次使用建议写入演示数据：
-
-```powershell
 .\scripts\run_e_drive.ps1 -SeedDemo
 ```
 
-以后直接运行：
+`seed-demo` is idempotent for an empty demo database, refuses to overwrite existing users and is disabled in production. `seed-languages` manages required catalog records separately from demo data.
+
+## Environment Variables
+
+Use [.env.example](.env.example) as a reference; do not commit a populated `.env` file.
+
+| Variable | Required | Purpose |
+|---|---:|---|
+| `CULTUREMATE_ENV` | Production | `development`, `testing` or `production` |
+| `CULTUREMATE_SECRET_KEY` or `SECRET_KEY` | Production | Flask Session signing secret |
+| `CULTUREMATE_DATABASE_URI` | No | Project-specific SQLAlchemy URI override |
+| `DATABASE_URL` | No | Deployment-friendly database URI override |
+| `DEEPSEEK_API_KEY` | Agent only | Enables the Match Assistant |
+| `DEEPSEEK_BASE_URL` | No | Defaults to `https://api.deepseek.com` |
+| `DEEPSEEK_MODEL` | No | Defaults to `deepseek-v4-flash` |
+| `CULTUREMATE_TRUST_PROXY` | No | Trust exactly one proxy hop when explicitly true |
+| `LOG_LEVEL` | No | Standard Python log level; defaults to `INFO` |
+
+Missing `DEEPSEEK_API_KEY` does not affect profile, discovery or invitation workflows; only Agent submissions show a friendly configuration message.
+
+## Database Migrations and Seed Data
 
 ```powershell
-.\scripts\run_e_drive.ps1
+python -m flask --app run:app db current
+python -m flask --app run:app db heads
+python -m flask --app run:app db upgrade
+python -m flask --app run:app seed-languages
 ```
 
-浏览器打开 <http://127.0.0.1:5001>。
+Alembic owns Schema changes. `seed-languages` owns the fixed language catalog. Production never uses `db.create_all()` or `seed-demo` as a release mechanism.
 
-## 手机端访问
-
-电脑和手机连接同一个可信 Wi-Fi，然后运行：
+## DeepSeek Agent
 
 ```powershell
-.\scripts\run_e_drive.ps1 -Lan
+$env:DEEPSEEK_API_KEY = "your-local-key"
+python -m flask --app run:app run --port 5001
 ```
 
-运行 `ipconfig` 找到电脑 Wi-Fi 的 IPv4 地址，例如 `192.168.1.105`，手机访问：
+After login, open `/match-assistant`. The manual smoke test requires an existing complete-profile user ID and is not collected by pytest:
+
+```powershell
+python scripts\deepseek_agent_smoke.py --user-id 1
+```
+
+## Testing
+
+```powershell
+python -m pytest -q
+```
+
+Current result: **104 passed**. Automated tests block the real DeepSeek transport and use Fake Clients. Coverage includes authentication, language/profile validation, pair uniqueness, invitation permissions, relationship lifecycle, migrations, Match Engine ranking, trusted Agent context, Prompt Injection hardening and production-readiness behavior.
+
+## Project Structure
 
 ```text
-http://192.168.1.105:5001
+culturemate/
+├─ agent/          # DeepSeek client, runner, instructions and read-only tools
+├─ services/       # Partner discovery, Match Engine and public DTOs
+├─ templates/      # Jinja SSR pages and friendly error page
+├─ static/         # CSS, JavaScript and local imagery
+├─ config.py       # Development/testing/production configuration
+├─ models.py       # User, Language, UserLanguage and PartnerRequest
+└─ main.py         # Profile and relationship Web workflows
+migrations/        # Independent Alembic history
+scripts/           # E-drive workflow and manual Agent smoke test
+tests/             # Unit, integration, migration and readiness tests
+docs/              # Architecture, deployment and screenshot guidance
+wsgi.py            # Production WSGI entry point
 ```
 
-Windows 防火墙弹窗只允许“专用网络”。不要在公共 Wi-Fi 上开放服务。
+## Demo
 
-## 演示账号
+Run `seed-demo` only in development. All accounts use password `Demo123!` and fake `example.test` addresses:
 
-密码统一为 `Demo123!`。
+| Username | Email | Languages | Portfolio scenario |
+|---|---|---|---|
+| `xiaoyu` | `xiaoyu@example.test` | Native Chinese, intermediate English | Strong reciprocal match with Emma |
+| `emma` | `emma@example.test` | Native English, intermediate Chinese | Accepted partnership |
+| `haru` | `haru@example.test` | Native Japanese, beginner Chinese, advanced English | Weaker one-way match and pending invitation |
+| `amir` | `amir@example.test` | Native Malay/English, advanced Chinese | Alternative reciprocal candidate |
 
-| 用户名 | 昵称 | 母语 | 学习语言 | 演示状态 |
-|---|---|---|---|---|
-| `xiaoyu` | 小雨 | 中文 | 英语 | 与 Emma 已是伙伴；收到 Haru 邀请 |
-| `emma` | Emma | 英语 | 中文 | 与小雨精确互补 |
-| `haru` | Haru | 日语 | 中文、英语 | 已向小雨发出邀请 |
-| `amir` | Amir | 马来语、英语 | 中文 | 可发现候选人 |
+The seed includes varied interests and learning levels plus accepted and pending relationship states. Credentials are **DEMO ONLY** and are never created automatically in production.
 
-## 自动化测试
+- Screenshot plan: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)
+- Deployment-ready; live demo URL to be added.
 
-```powershell
-.\scripts\test_e_drive.ps1
+## Production Start
+
+Development uses Flask's server. A Linux production service uses Gunicorn:
+
+```bash
+python -m flask --app run:app db upgrade
+python -m flask --app run:app seed-languages
+gunicorn --bind 0.0.0.0:${PORT:-8000} --workers 2 wsgi:app
 ```
 
-当前基线：`16 passed`。测试覆盖账号安全、语言资料、互补排序、筛选、邀请状态、权限、重复关系和演示数据。
+Health check: `GET /health` → `{"service":"CultureMate","status":"ok"}`. See [Deployment Guide](docs/DEPLOYMENT.md) before publishing.
 
-手工验收见 [docs/ACCEPTANCE_TESTS.md](docs/ACCEPTANCE_TESTS.md)。
+## Limitations
 
-## 数据模型
-
-```mermaid
-erDiagram
-    USER ||--o{ USER_LANGUAGE : configures
-    LANGUAGE ||--o{ USER_LANGUAGE : classifies
-    USER ||--o{ PARTNER_REQUEST : sends
-    USER ||--o{ PARTNER_REQUEST : receives
-    USER {
-        int id PK
-        string username UK
-        string email UK
-        string password_hash
-        string display_name
-        string bio
-        string interests
-    }
-    LANGUAGE {
-        int id PK
-        string code UK
-        string name_zh
-        string name_en
-    }
-    USER_LANGUAGE {
-        int id PK
-        int user_id FK
-        int language_id FK
-        string type
-        string level
-    }
-    PARTNER_REQUEST {
-        int id PK
-        int sender_id FK
-        int receiver_id FK
-        int pair_low_id
-        int pair_high_id
-        string status
-        string message
-    }
-```
-
-`pair_low_id + pair_high_id` 具有唯一约束，因此 A→B 与 B→A 不会生成两条互相冲突的关系记录。
-
-## 规则匹配说明
-
-当前版本不宣称使用 AI。精确互补条件为：
-
-```text
-候选人的 Native ∩ 我的 Learning ≠ 空
-并且
-候选人的 Learning ∩ 我的 Native ≠ 空
-```
-
-满足两项的用户优先展示；其他资料完整的用户仍可浏览，避免规则过窄。兴趣只用于资料展示，不参与虚假的“智能评分”。
-
-## 主要路由
-
-| Method | Route | 用途 |
-|---|---|---|
-| GET / POST | `/auth/register` | 注册 |
-| GET / POST | `/auth/login` | 登录 |
-| GET / POST | `/profile` | 编辑个人与语言资料 |
-| GET | `/partners/discover` | 发现和筛选候选伙伴 |
-| GET | `/users/<id>` | 查看公开资料 |
-| POST | `/users/<id>/invite` | 发送伙伴邀请 |
-| GET | `/invitations` | 收到 / 发出的邀请 |
-| POST | `/invitations/<id>/accept` | 接受邀请 |
-| POST | `/invitations/<id>/reject` | 拒绝邀请 |
-| GET | `/partners` | 已确认伙伴列表 |
-
-## 安全与部署边界
-
-- 所有状态变更使用 POST，并验证 CSRF Token。
-- 密码只保存哈希，服务端校验所有输入。
-- 只有邀请接收者可以处理邀请。
-- 不收集证件、家庭住址、语音或视频数据。
-- Flask 内置服务器仅用于本地和局域网演示。
-- 互联网部署前应使用生产 WSGI、随机 `CULTUREMATE_SECRET_KEY`、HTTPS、PostgreSQL、限流、日志、备份和举报机制。
-
-## 明确不进入本次 MVP 的功能
-
-实时聊天、语音、视频、AI 纠错、课程与付费、教师认证、复杂推荐、打卡和内容审核后台均未加入。它们不影响“发现—邀请—确认伙伴”的实习验收闭环。
-
+- SQLite suits the current MVP but needs persistent storage and has limited write concurrency.
+- Ephemeral cloud filesystems can erase SQLite data; managed PostgreSQL is recommended for long-running public use.
+- Partner ranking currently performs Python-side scoring and should be optimized for a substantially larger candidate pool.
+- The Agent has no persistent chat history, streaming, write actions or distributed per-user rate limit.
+- Prompt Injection risk cannot be completely eliminated.
+- No public live-demo URL is currently included.

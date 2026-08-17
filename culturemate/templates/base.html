@@ -16,6 +16,7 @@
           <a href="{{ url_for('main.profile') }}">我的资料</a>
           <a href="{{ url_for('main.invitations') }}">邀请</a>
           <a href="{{ url_for('main.partners') }}">伙伴</a>
+          <a href="{{ url_for('agent.match_assistant') }}">匹配助手</a>
           <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="link-button" type="submit">退出</button></form>
         {% else %}
           <a href="{{ url_for('auth.login') }}">登录</a>

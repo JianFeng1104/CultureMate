@@ -108,7 +108,8 @@ class PartnerRequest(db.Model):
         CheckConstraint("sender_id != receiver_id", name="ck_partner_not_self"),
         CheckConstraint("pair_low_id < pair_high_id", name="ck_partner_pair_order"),
         CheckConstraint(
-            "status IN ('PENDING', 'ACCEPTED', 'REJECTED')", name="ck_partner_request_status"
+            "status IN ('PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED', 'REMOVED')",
+            name="ck_partner_request_status",
         ),
     )
 
@@ -143,4 +144,3 @@ def ensure_languages():
     if additions:
         db.session.add_all(additions)
         db.session.commit()
-

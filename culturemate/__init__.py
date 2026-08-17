@@ -1,9 +1,11 @@
-import os
+import logging
 from pathlib import Path
 
 from flask import Flask, render_template
+from werkzeug.middleware.proxy_fix import ProxyFix
 
-from .extensions import db
+from .config import configure_app
+from .extensions import db, migrate
 from .utils import csrf_token
 
 
@@ -12,31 +14,39 @@ def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
     instance_path = Path(app.instance_path)
     instance_path.mkdir(parents=True, exist_ok=True)
-    app.config.from_mapping(
-        SECRET_KEY=os.environ.get("CULTUREMATE_SECRET_KEY", "culturemate-local-development-key"),
-        SQLALCHEMY_DATABASE_URI=f"sqlite:///{instance_path / 'culturemate.db'}",
-        SQLALCHEMY_TRACK_MODIFICATIONS=False,
-        MAX_CONTENT_LENGTH=1 * 1024 * 1024,
-        SESSION_COOKIE_HTTPONLY=True,
-        SESSION_COOKIE_SAMESITE="Lax",
-    )
-    if test_config:
-        app.config.update(test_config)
+    configure_app(app, instance_path, test_config)
+    app.logger.setLevel(getattr(logging, app.config["LOG_LEVEL"], logging.INFO))
+    if app.config["TRUST_PROXY"]:
+        app.wsgi_app = ProxyFix(
+            app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1
+        )
 
     db.init_app(app)
+    migrate.init_app(app, db)
     app.jinja_env.globals["csrf_token"] = csrf_token
 
     from . import models  # noqa: F401
     from .auth import bp as auth_bp
+    from .agent.routes import bp as agent_bp
     from .main import bp as main_bp
 
     app.register_blueprint(auth_bp)
+    app.register_blueprint(agent_bp)
     app.register_blueprint(main_bp)
 
-    from .commands import seed_demo
-    from .models import ensure_languages
-
+    from .commands import seed_demo, seed_languages
     app.cli.add_command(seed_demo)
+    app.cli.add_command(seed_languages)
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok", "service": "CultureMate"}
+
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return response
 
     @app.errorhandler(400)
     def bad_request(error):
@@ -54,8 +64,23 @@ def create_app(test_config=None):
     def too_large(error):
         return render_template("errors/error.html", code=413, title="提交内容太大", detail="请精简输入内容后重新提交。"), 413
 
-    with app.app_context():
-        db.create_all()
-        ensure_languages()
-    return app
+    @app.errorhandler(500)
+    def internal_server_error(error):
+        original = getattr(error, "original_exception", None)
+        app.logger.error(
+            "unexpected_exception service=CultureMate category=%s",
+            type(original or error).__name__,
+        )
+        return render_template(
+            "errors/error.html",
+            code=500,
+            title="服务暂时遇到问题",
+            detail="我们没有完成这次请求，请稍后重试。错误详情不会在页面中公开。",
+        ), 500
 
+    app.logger.info(
+        "application_start service=CultureMate environment=%s",
+        app.config["APP_ENV"],
+    )
+
+    return app

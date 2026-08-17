@@ -134,6 +134,25 @@ def test_processed_invitation_cannot_be_changed(app, client, auth):
     assert "已经处理" in client.get(response.headers["Location"]).get_data(as_text=True)
 
 
+def test_accepted_partner_cannot_be_reinvited(app, client, auth):
+    alice_id = make_user(app, client, auth, "alice", "alice@example.com", "Alice", ("zh",), ("en",))
+    auth.logout()
+    emma_id = make_user(app, client, auth, "emma", "emma@example.com", "Emma", ("en",), ("zh",))
+    auth.logout()
+    auth.login(identity="alice")
+    post_with_csrf(client, f"/users/{emma_id}/invite")
+    with app.app_context():
+        request_id = db.session.scalar(select(PartnerRequest.id))
+    auth.logout()
+    auth.login(identity="emma")
+    post_with_csrf(client, f"/invitations/{request_id}/accept")
+    response = post_with_csrf(client, f"/users/{alice_id}/invite")
+    assert "已经是语言伙伴" in client.get(response.headers["Location"]).get_data(as_text=True)
+    with app.app_context():
+        assert db.session.scalar(select(db.func.count(PartnerRequest.id))) == 1
+        assert db.session.get(PartnerRequest, request_id).status == "ACCEPTED"
+
+
 def test_seed_demo_is_repeatable(app, runner):
     first = runner.invoke(args=["seed-demo"])
     assert first.exit_code == 0
@@ -144,4 +163,3 @@ def test_seed_demo_is_repeatable(app, runner):
     with app.app_context():
         assert db.session.scalar(select(db.func.count(User.id))) == 4
         assert db.session.scalar(select(db.func.count(PartnerRequest.id))) == 2
-

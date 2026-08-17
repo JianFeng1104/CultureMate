@@ -3,16 +3,16 @@
 {% block content %}
 <article class="public-profile">
   <section class="identity-panel"><span class="profile-avatar">{{ profile_user.display_name[0]|upper }}</span><p class="eyebrow">CULTUREMATE PROFILE</p><h1>{{ profile_user.display_name }}</h1><span class="username">@{{ profile_user.username }}</span><p>{{ profile_user.bio or '这位用户还没有填写个人简介。' }}</p>
-    {% if profile_user.interest_tags %}<div class="tags">{% for tag in profile_user.interest_tags %}<span>{{ tag }}</span>{% endfor %}</div>{% endif %}
+    {% if profile_user.interests %}<div class="tags">{% for tag in profile_user.interests %}<span>{{ tag }}</span>{% endfor %}</div>{% endif %}
   </section>
   <section class="language-panel">
-    <div class="language-block"><span class="mini-label">NATIVE · 母语</span><div>{% for entry in profile_user.native_entries %}<span class="language-chip native-chip">{{ entry.language.name_zh }}<small>{{ entry.language.name_en }}</small></span>{% else %}<p class="muted">尚未设置</p>{% endfor %}</div></div>
-    <div class="language-block"><span class="mini-label">LEARNING · 学习中</span><div>{% for entry in profile_user.learning_entries %}<span class="language-chip learning-chip">{{ entry.language.name_zh }}<small>{{ entry.language.name_en }}</small></span>{% else %}<p class="muted">尚未设置</p>{% endfor %}</div></div>
-    {% if profile_user.id == g.user.id %}<a class="button button-primary" href="{{ url_for('main.profile') }}">编辑我的资料</a>
+    <div class="language-block"><span class="mini-label">NATIVE · 母语</span><div>{% for language in profile_user.native_languages %}<span class="language-chip native-chip">{{ language.name_zh }}<small>{{ language.name_en }}</small></span>{% else %}<p class="muted">尚未设置</p>{% endfor %}</div></div>
+    <div class="language-block"><span class="mini-label">LEARNING · 学习中</span><div>{% for language in profile_user.learning_languages %}<span class="language-chip learning-chip">{{ language.name_zh }}<small>{{ language.name_en }} · {{ language.level_label or '未设置' }}</small></span>{% else %}<p class="muted">尚未设置</p>{% endfor %}</div></div>
+    {% if match %}<section class="score-breakdown"><div><strong>规则匹配度</strong><span>{{ match.score }} / 100</span></div><dl><dt>语言互补</dt><dd>{{ match.language_score }} / 60</dd><dt>共同兴趣</dt><dd>{{ match.interest_score }} / 30</dd><dt>学习等级</dt><dd>{{ match.level_score }} / 10</dd></dl>{% if match.reasons %}<ul>{% for reason in match.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}</section>{% endif %}
+    {% if profile_user.user_id == g.user.id %}<a class="button button-primary" href="{{ url_for('main.profile') }}">编辑我的资料</a>
     {% elif relationship and relationship.status == 'ACCEPTED' %}<div class="relationship-note success-note"><strong>你们已经是语言伙伴</strong><a href="{{ url_for('main.partners') }}">查看伙伴列表 →</a></div>
     {% elif relationship and relationship.status == 'PENDING' %}<div class="relationship-note"><strong>你们之间有一条待处理邀请</strong><a href="{{ url_for('main.invitations') }}">查看邀请 →</a></div>
-    {% else %}<form class="invite-form" method="post" action="{{ url_for('main.send_invitation', user_id=profile_user.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><label>邀请留言 <span>可选，最多 500 字</span><textarea name="message" maxlength="500" rows="5" placeholder="介绍你希望如何进行语言与文化交流。"></textarea></label><button class="button button-primary button-full" type="submit">发送伙伴邀请</button></form>{% endif %}
+    {% else %}<form class="invite-form" method="post" action="{{ url_for('main.send_invitation', user_id=profile_user.user_id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><label>邀请留言 <span>可选，最多 500 字</span><textarea name="message" maxlength="500" rows="5" placeholder="介绍你希望如何进行语言与文化交流。"></textarea></label><button class="button button-primary button-full" type="submit">发送伙伴邀请</button></form>{% endif %}
   </section>
 </article>
 {% endblock %}
-

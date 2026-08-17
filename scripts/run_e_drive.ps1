@@ -19,6 +19,7 @@ $env:TEMP = Join-Path $ProjectRoot ".tmp"
 $env:TMP = $env:TEMP
 $env:PIP_CACHE_DIR = Join-Path $ProjectRoot ".cache\pip"
 $env:PYTHONPYCACHEPREFIX = Join-Path $ProjectRoot ".cache\pycache"
+$env:CULTUREMATE_ENV = "development"
 if (-not $env:CULTUREMATE_SECRET_KEY) {
     $env:CULTUREMATE_SECRET_KEY = "culturemate-e-drive-local-development"
 }
@@ -27,6 +28,15 @@ New-Item -ItemType Directory -Force -Path $env:TEMP, $env:PIP_CACHE_DIR, $env:PY
 $HostAddress = if ($Lan) { "0.0.0.0" } else { "127.0.0.1" }
 Push-Location $ProjectRoot
 try {
+    Write-Host "Applying CultureMate database migrations..."
+    & $VenvPython -m flask --app run:app db upgrade
+    if ($LASTEXITCODE -ne 0) {
+        throw "CultureMate database migration failed."
+    }
+    & $VenvPython -m flask --app run:app seed-languages
+    if ($LASTEXITCODE -ne 0) {
+        throw "CultureMate language catalog initialization failed."
+    }
     if ($SeedDemo) {
         & $VenvPython -m flask --app run:app seed-demo
     }
@@ -39,4 +49,3 @@ try {
 finally {
     Pop-Location
 }
-

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}匹配助手 · CultureMate{% endblock %}
+{% block content %}
+<section class="page-head split-head"><div><p class="eyebrow">READ-ONLY ASSISTANT</p><h1>CultureMate Match Assistant</h1><p>用自然语言查询真实语言资料、共同兴趣和规则匹配分数。助手只读取数据，不会发送邀请或修改关系。</p></div><a class="button button-ghost" href="{{ url_for('main.discover') }}">返回发现伙伴</a></section>
+<section class="assistant-layout">
+  <form class="assistant-form" method="post">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <label>你的匹配问题 <span>最多 3000 字</span><textarea name="question" maxlength="3000" rows="7" required placeholder="例如：帮我找母语是英语、正在学习中文并喜欢电影的伙伴。">{{ question }}</textarea></label>
+    <button class="button button-primary" type="submit">Ask Assistant</button>
+  </form>
+  <div class="assistant-answer" aria-live="polite">
+    <span class="mini-label">ASSISTANT ANSWER</span>
+    {% if error %}<div class="assistant-error">{{ error }}</div>
+    {% elif answer %}<div class="assistant-content">{{ answer }}</div>
+    {% else %}<p class="muted">提交问题后，助手会通过只读工具查询 CultureMate 的真实资料。</p>{% endif %}
+  </div>
+</section>
+{% endblock %}

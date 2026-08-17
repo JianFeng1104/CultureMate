@@ -7,6 +7,16 @@ __pycache__/
 .coverage
 htmlcov/
 .env
+.env.*
+!.env.example
 .tmp/
 .cache/
-
+instance/*.db
+instance/backups/
+logs/
+*.log
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
