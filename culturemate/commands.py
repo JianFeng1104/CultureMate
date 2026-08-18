@@ -19,7 +19,7 @@ def seed_languages():
 @with_appcontext
 def seed_demo():
     """Add a DEV/DEMO-only, repeatable portfolio dataset."""
-    if current_app.config["APP_ENV"] == "production":
+    if current_app.config["APP_ENV"] not in {"development", "testing", "demo"}:
         raise click.ClickException("seed-demo is disabled in production.")
     ensure_languages()
     if db.session.scalar(select(User.id).limit(1)):

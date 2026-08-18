@@ -97,7 +97,7 @@ See [Architecture](docs/ARCHITECTURE.md) for layer responsibilities, pair identi
 - Flask 3.1 and Jinja2
 - Flask-SQLAlchemy / SQLAlchemy 2
 - Flask-Migrate / Alembic
-- SQLite
+- SQLite locally; PostgreSQL-ready deployment through `DATABASE_URL`
 - HTML, CSS and vanilla JavaScript
 - DeepSeek Chat Completions API with Tool Calling
 - Gunicorn production WSGI server
@@ -152,7 +152,7 @@ For local development, copy [.env.example](.env.example) to the ignored `.env` f
 
 | Variable | Required | Purpose |
 |---|---:|---|
-| `CULTUREMATE_ENV` | Production | `development`, `testing` or `production` |
+| `CULTUREMATE_ENV` | Production | `development`, `testing`, `demo` or `production` |
 | `CULTUREMATE_SECRET_KEY` or `SECRET_KEY` | Production | Flask Session signing secret |
 | `CULTUREMATE_DATABASE_URI` | No | Project-specific SQLAlchemy URI override |
 | `DATABASE_URL` | No | Deployment-friendly database URI override |
@@ -228,7 +228,7 @@ Run `seed-demo` only in development. All accounts use password `Demo123!` and fa
 The seed includes varied interests and learning levels plus accepted and pending relationship states. Credentials are **DEMO ONLY** and are never created automatically in production.
 
 - Screenshot plan: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)
-- Deployment-ready; live demo URL to be added.
+- Railway-ready; live demo URL will be added only after a real deployment.
 
 ## Production Start
 
@@ -237,15 +237,15 @@ Development uses Flask's server. A Linux production service uses Gunicorn:
 ```bash
 python -m flask --app run:app db upgrade
 python -m flask --app run:app seed-languages
-gunicorn --bind 0.0.0.0:${PORT:-8000} --workers 2 wsgi:app
+gunicorn --bind 0.0.0.0:$PORT --workers 2 wsgi:app
 ```
 
 Health check: `GET /health` → `{"service":"CultureMate","status":"ok"}`. See [Deployment Guide](docs/DEPLOYMENT.md) before publishing.
 
 ## Limitations
 
-- SQLite suits the current MVP but needs persistent storage and has limited write concurrency.
-- Ephemeral cloud filesystems can erase SQLite data; managed PostgreSQL is recommended for long-running public use.
+- Local development defaults to SQLite; Railway deployment is configured for managed PostgreSQL.
+- A live fresh-PostgreSQL migration run remains a deployment-time verification because no local PostgreSQL service is bundled.
 - Partner ranking currently performs Python-side scoring and should be optimized for a substantially larger candidate pool.
 - The Agent has no persistent chat history, streaming, write actions or distributed per-user rate limit.
 - Prompt Injection risk cannot be completely eliminated.
