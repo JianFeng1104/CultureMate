@@ -1,170 +1,129 @@
 # CultureMate
 
-**A Flask language-exchange platform with normalized multilingual profiles, reciprocal partner matching, and a trusted-context DeepSeek match assistant.**
+**A production-deployed language exchange partner matching platform with structured profile modeling, deterministic match scoring and a read-only AI match assistant.**
 
-## Overview
+CultureMate is a personal portfolio project focused on relational language profiles and an explicit partner-relationship lifecycle. Server-rendered Flask pages and the DeepSeek assistant reuse the same Partner Service Layer, so search results, match scores and public profile data remain deterministic and traceable to application data.
 
-CultureMate helps language learners find exchange partners whose native and learning languages complement each other. Users build structured profiles with language direction, learning level and interests, discover candidates, exchange invitations and manage an explicit relationship lifecycle.
+## Live Demo
 
-The project focuses on relational modeling rather than opaque recommendations. `UserLanguage` represents a normalized many-to-many language profile, while `PartnerRequest` combines directional invitations with a canonical undirected pair identity so A→B and B→A cannot create conflicting relationships. Reciprocal compatibility, exact common interests and learning levels feed an explainable deterministic Match Engine.
+- Application: <https://culturemate-production.up.railway.app>
+- Health check: <https://culturemate-production.up.railway.app/health>
 
-The DeepSeek Match Assistant translates natural language into read-only Service calls. It may search public candidates and explain real scores, but cannot edit profiles, send invitations or change relationships. The authenticated user's ID is supplied by trusted server context and is never chosen by the model.
+### Demo Account
 
-## Key Features
+> **DEMO ONLY**
 
-- Session authentication and password hashing.
-- Public profile with display name, bio and normalized interest tags.
-- Native and learning languages modeled through `UserLanguage`.
-- `BEGINNER`, `INTERMEDIATE` and `ADVANCED` learning levels.
-- Reciprocal language compatibility and exact interest filtering.
-- Deterministic Match Score: language `/60`, interests `/30`, level `/10`.
-- Paginated reciprocal-first partner discovery with stable ranking.
-- `PENDING / ACCEPTED / REJECTED / CANCELLED / REMOVED` PartnerRequest lifecycle.
-- Invitation cancellation, rejection/re-invitation and partner removal.
-- DeepSeek V4 Flash Match Assistant with real read-only Tool Calling.
-- Independent Alembic history, CSRF and SQLite foreign-key enforcement.
+- Email: `xiaoyu@example.test`
+- Password: `Demo123!`
 
-## Demo Preview
+## Product Preview
 
-### Reciprocal Partner Discovery
+### Reciprocal partner discovery
 
-![CultureMate reciprocal partner discovery and match scores](docs/screenshots/discover.png)
+![CultureMate reciprocal partner discovery](docs/screenshots/discover.png)
 
-Discover ranks reciprocal language partners with deterministic language, interest and learning-level scoring; Emma and Amir are real seeded Demo profiles.
+Discover combines native language, learning language and exact normalized-interest filters. Reciprocal matches remain first, with deterministic score and stable ordering within each group.
 
-### Public Profile and Score Breakdown
+### Public profile and score breakdown
 
-![CultureMate public partner profile and score breakdown](docs/screenshots/partner-profile.png)
+![CultureMate public profile](docs/screenshots/partner-profile.png)
 
-The public profile exposes only allowed profile fields and explains the `/60`, `/30` and `/10` Match Score components.
+Public profiles expose only approved fields and explain language, common-interest and learning-level score components.
 
 ### Read-only Match Assistant
 
-![CultureMate read-only match assistant](docs/screenshots/match-assistant.png)
+![CultureMate Match Assistant](docs/screenshots/match-assistant.png)
 
-The Match Assistant translates natural-language requirements into read-only Service calls while trusted user identity remains in the authenticated server context.
+The assistant translates natural-language requirements into validated read-only Service calls. Provider Markdown is rendered through an allowlist sanitizer before Jinja displays it.
 
-## Engineering Highlights
+## Core Features
 
-- Normalized many-to-many language modeling preserves language direction and level.
-- Canonical pair IDs model one relationship identity independently of invitation direction.
-- Search, public DTOs and Match Engine output are reused by Web pages and Agent tools.
-- The Match Agent receives `current_user_id` only from the authenticated Flask Session.
-- Agent tool schemas use canonical language codes from the existing language catalog.
-- Alembic manages Schema while fixed language records remain explicit seed data.
+- Account registration, login, logout and password hashing.
+- Structured profile with display name, bio and normalized interest tags.
+- Native and learning languages modeled through normalized `UserLanguage` relationships.
+- `BEGINNER`, `INTERMEDIATE` and `ADVANCED` learning levels.
+- Partner discovery by native language, learning language and exact interest tag.
+- Reciprocal-first pagination with stable deterministic ranking.
+- Explainable Match Score: language `/60`, interests `/30`, level `/10`.
+- PartnerRequest lifecycle: `PENDING`, `ACCEPTED`, `REJECTED`, `CANCELLED`, `REMOVED`.
+- Invitation cancellation, rejection/re-invitation and partner removal.
+- Canonical user-pair identity preventing conflicting reverse-direction relationships.
+- Service Layer reused by Web routes and Agent tools.
+- DeepSeek read-only Match Assistant with safe Markdown presentation and accessible loading feedback.
 
-## AI Agent Architecture
+## Backend Engineering Highlights
 
-```text
-Natural Language Request
-        ↓
-DeepSeek V4 Flash
-        ↓
-Tool Calling
-        ↓
-Read-only Tool Registry + Trusted User Context
-        ↓
-Existing Partner Services
-        ↓
-SQLAlchemy → SQLite
-```
+- **Relational profile model:** languages are normalized records; direction and learning level live on the UserLanguage relationship.
+- **Relationship integrity:** a canonical undirected pair represents one relationship regardless of which user first sends an invitation.
+- **Deterministic matching:** reciprocal language compatibility, exact shared interests and compatible learning levels are calculated by Python services rather than the LLM.
+- **Database migrations:** Flask-Migrate/Alembic owns schema changes for both local SQLite and production PostgreSQL; language catalog data remains separate from schema migration.
+- **Production deployment:** Railway executes Alembic before serving Flask through Gunicorn behind HTTPS.
 
-The LLM does not calculate language compatibility, common interests, relationship state or Match Score. Those values come from the deterministic Python Match Engine and persisted application data.
+## Read-only Agent
 
-Profile bios, display names and interests returned by tools are treated as untrusted application data. This reduces indirect Prompt Injection risk through defense-in-depth without claiming that all model-security risks can be eliminated.
+CultureMate uses DeepSeek Tool Calling as a constrained discovery and explanation interface.
 
-## Architecture
+Available business capabilities include:
+
+- `search_partners`
+- `get_partner_profile`
+- `calculate_match_score`
+- `get_common_interests`
+
+Safety boundaries:
+
+- The authenticated `current_user_id` comes from the trusted Flask Session and is never supplied by the model.
+- Only explicitly registered read-only tools can execute.
+- Tool arguments use strict key, type, length, range and canonical-language validation.
+- Public DTOs and recursive filtering remove email, password hashes and other private fields.
+- Display names, biographies, interests and database/tool output are treated as untrusted application data.
+- No tool can send, accept or cancel invitations, remove partners or modify profiles.
+- Provider Markdown is parsed and sanitized with a minimal HTML allowlist; untrusted LLM HTML never reaches Jinja directly.
+
+## Production Architecture
 
 ```mermaid
 flowchart TD
-    Browser --> Routes[Flask SSR Routes]
-    Routes --> Services[Partner Services]
-    Services --> Models[SQLAlchemy Models]
-    Models --> DB[(SQLite)]
-    Browser --> Assistant[Match Assistant Route]
-    Assistant --> Runner[Bounded Agent Runner]
-    Runner <--> DeepSeek[DeepSeek API]
-    Runner --> Tools[Read-only Tool Registry]
-    Tools --> Services
-    Session[Authenticated Session] --> Runner
+    Browser --> HTTPS[Railway HTTPS]
+    HTTPS --> Gunicorn
+    Gunicorn --> Flask[Flask SSR Routes]
+    Flask --> Services[Partner Services]
+    Services --> ORM[SQLAlchemy]
+    ORM --> PostgreSQL[(PostgreSQL)]
 ```
 
-See [Architecture](docs/ARCHITECTURE.md) for layer responsibilities, pair identity and trusted-context details.
+Agent path:
+
+```mermaid
+flowchart TD
+    Browser --> Assistant[Match Assistant]
+    Assistant --> Runner[Bounded Agent Runner]
+    Runner <--> DeepSeek[DeepSeek API]
+    Runner --> Tools[Validated Read-only Tools]
+    Tools --> Matching[Partner Services + Match Engine]
+    Matching --> PostgreSQL[(PostgreSQL)]
+    Session[Trusted Flask Session] --> Runner
+```
+
+The LLM does not invent profile data or calculate Match Scores. Tool responses come from persisted PostgreSQL data and deterministic services.
 
 ## Technology Stack
 
 - Python 3.13
-- Flask 3.1 and Jinja2
-- Flask-SQLAlchemy / SQLAlchemy 2
+- Flask 3.1, Jinja2 and vanilla JavaScript
+- SQLAlchemy 2 and Flask-SQLAlchemy
 - Flask-Migrate / Alembic
-- SQLite locally; PostgreSQL-ready deployment through `DATABASE_URL`
-- HTML, CSS and vanilla JavaScript
+- PostgreSQL in production; SQLite for isolated local development and tests
 - DeepSeek Chat Completions API with Tool Calling
-- Gunicorn production WSGI server
+- Markdown + Bleach for sanitized Agent presentation
+- Gunicorn
+- Railway
 - pytest
+- Git and GitHub
 
-## Security
+## Database Migration and Seed Data
 
-- Werkzeug password hashing and server-side authentication checks.
-- CSRF validation on profile and relationship mutations.
-- Independent `culturemate_session` cookie with `HttpOnly` and `SameSite=Lax`.
-- Production requires an environment Secret Key and enables `Secure` cookies.
-- Current-user identity is taken from the Flask Session, not LLM arguments.
-- Tool parameters use canonical language enums and strict type/range validation.
-- Public DTO and recursive private-field filtering before LLM access.
-- Explicit read-only tool allowlist with no dynamic function execution.
-- Indirect Prompt Injection defense treats Tool content as untrusted data.
-- `nosniff` and conservative referrer-policy response headers.
-
-Strict CSP and distributed Agent rate limiting remain future hardening work.
-
-## Local Setup — Windows PowerShell
-
-```powershell
-git clone <your-repository-url>
-cd 02_CultureMate_MVP
-
-py -3.13 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-
-# One-time local configuration. Edit .env and add your own values.
-Copy-Item .env.example .env
-
-python -m flask --app run:app db upgrade
-python -m flask --app run:app seed-languages
-python -m flask --app run:app seed-demo
-python -m flask --app run:app run --debug --port 5001
-```
-
-Open <http://127.0.0.1:5001>. The E-drive workflow remains available:
-
-```powershell
-.\scripts\setup_e_drive.ps1
-.\scripts\run_e_drive.ps1 -SeedDemo
-```
-
-`seed-demo` is idempotent for an empty demo database, refuses to overwrite existing users and is disabled in production. `seed-languages` manages required catalog records separately from demo data.
-
-## Environment Variables
-
-For local development, copy [.env.example](.env.example) to the ignored `.env` file once and edit it locally. `.env` is local only and ignored by Git. Flask startup and the manual Agent smoke script load it automatically, so reopening PowerShell no longer requires setting the same variables again. Existing PowerShell/OS variables take precedence, and production continues to use hosting-platform variables. The application still starts without `.env`; never commit a populated `.env` file.
-
-| Variable | Required | Purpose |
-|---|---:|---|
-| `CULTUREMATE_ENV` | Production | `development`, `testing`, `demo` or `production` |
-| `CULTUREMATE_SECRET_KEY` or `SECRET_KEY` | Production | Flask Session signing secret |
-| `CULTUREMATE_DATABASE_URI` | No | Project-specific SQLAlchemy URI override |
-| `DATABASE_URL` | No | Deployment-friendly database URI override |
-| `DEEPSEEK_API_KEY` | Agent only | Enables the Match Assistant |
-| `DEEPSEEK_BASE_URL` | No | Defaults to `https://api.deepseek.com` |
-| `DEEPSEEK_MODEL` | No | Defaults to `deepseek-v4-flash` |
-| `CULTUREMATE_TRUST_PROXY` | No | Trust exactly one proxy hop when explicitly true |
-| `LOG_LEVEL` | No | Standard Python log level; defaults to `INFO` |
-
-Missing `DEEPSEEK_API_KEY` does not affect profile, discovery or invitation workflows; only Agent submissions show a friendly configuration message.
-
-## Database Migrations and Seed Data
+Alembic manages schema. Application startup does not call `db.create_all()` to upgrade production databases.
 
 ```powershell
 python -m flask --app run:app db current
@@ -173,80 +132,89 @@ python -m flask --app run:app db upgrade
 python -m flask --app run:app seed-languages
 ```
 
-Alembic owns Schema changes. `seed-languages` owns the fixed language catalog. Production never uses `db.create_all()` or `seed-demo` as a release mechanism.
+`seed-languages` manages the fixed language catalog separately from schema migration. `seed-demo` is intended only for controlled demo initialization and is not an application-startup migration mechanism.
 
-## DeepSeek Agent
-
-```powershell
-# Put DEEPSEEK_API_KEY in the ignored .env file, then restart the app.
-python -m flask --app run:app run --port 5001
-```
-
-After login, open `/match-assistant`. The manual smoke test requires an existing complete-profile user ID and is not collected by pytest:
+## Local Setup — Windows PowerShell
 
 ```powershell
-python scripts\deepseek_agent_smoke.py --user-id 1
+git clone https://github.com/JianFeng1104/CultureMate.git
+cd CultureMate
+
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+
+Copy-Item .env.example .env
+python -m flask --app run:app db upgrade
+python -m flask --app run:app seed-languages
+python -m flask --app run:app seed-demo
+python -m flask --app run:app run --debug --port 5001
 ```
+
+Open <http://127.0.0.1:5001>. The ignored `.env` file is for local secrets only; hosting environments provide their own variables.
+
+## Important Environment Variables
+
+| Variable | Purpose |
+|---|---|
+| `CULTUREMATE_ENV` | Selects development, testing, demo or production behavior |
+| `CULTUREMATE_SECRET_KEY` | Required production Session-signing secret |
+| `DATABASE_URL` | Deployment database URI; Railway supplies a private PostgreSQL reference |
+| `DEEPSEEK_API_KEY` | Enables Match Assistant requests |
+| `DEEPSEEK_BASE_URL` | DeepSeek API base URL |
+| `DEEPSEEK_MODEL` | Configured DeepSeek model |
+| `CULTUREMATE_TRUST_PROXY` | Enables the expected single trusted proxy hop |
+
+Never commit a populated `.env`, database credentials or API keys.
+
+## Deployment
+
+Railway deployment uses:
+
+```text
+Pre-deploy: python -m flask --app run:app db upgrade
+Start:      gunicorn --bind 0.0.0.0:$PORT --workers 2 wsgi:app
+Health:     GET /health
+```
+
+Production uses a private Railway PostgreSQL connection. PostgreSQL public access is not required.
 
 ## Testing
 
 ```powershell
 python -m pytest -q
+python -m pip check
 ```
 
-Current result: **105 passed**. Automated tests block the real DeepSeek transport and use Fake Clients. Coverage includes authentication, language/profile validation, pair uniqueness, invitation permissions, relationship lifecycle, migrations, Match Engine ranking, trusted Agent context, Prompt Injection hardening and production-readiness behavior.
+Current local result: **128 passed**.
+
+Automated tests use fake provider clients and do not call the real DeepSeek API. Coverage includes authentication, profile validation, relationship lifecycle, foreign keys, migrations, Match Engine ranking, trusted Agent context, Prompt Injection hardening and presentation security.
 
 ## Project Structure
 
 ```text
 culturemate/
-├─ agent/          # DeepSeek client, runner, instructions and read-only tools
-├─ services/       # Partner discovery, Match Engine and public DTOs
-├─ templates/      # Jinja SSR pages and friendly error page
-├─ static/         # CSS, JavaScript and local imagery
-├─ config.py       # Development/testing/production configuration
+├─ agent/          # DeepSeek client, bounded runner and read-only tools
+├─ services/       # Discovery, matching, public DTOs and relationship queries
+├─ templates/      # Jinja server-rendered pages
+├─ static/         # CSS, vanilla JavaScript and local images
+├─ presentation.py # Sanitized Agent Markdown rendering
+├─ config.py       # Environment-specific configuration
 ├─ models.py       # User, Language, UserLanguage and PartnerRequest
 └─ main.py         # Profile and relationship Web workflows
 migrations/        # Independent Alembic history
-scripts/           # E-drive workflow and manual Agent smoke test
-tests/             # Unit, integration, migration and readiness tests
-docs/              # Architecture, deployment and screenshot guidance
-wsgi.py            # Production WSGI entry point
+scripts/           # E-drive setup, launch and Agent smoke test
+tests/             # Unit, integration, migration and security regression tests
+docs/              # Architecture, deployment and screenshot documentation
+railway.json       # Railway build/deploy configuration
+wsgi.py            # Gunicorn WSGI entry point
 ```
-
-## Demo
-
-Run `seed-demo` only in development. All accounts use password `Demo123!` and fake `example.test` addresses:
-
-| Username | Email | Languages | Portfolio scenario |
-|---|---|---|---|
-| `xiaoyu` | `xiaoyu@example.test` | Native Chinese, intermediate English | Strong reciprocal match with Emma |
-| `emma` | `emma@example.test` | Native English, intermediate Chinese | Accepted partnership |
-| `haru` | `haru@example.test` | Native Japanese, beginner Chinese, advanced English | Weaker one-way match and pending invitation |
-| `amir` | `amir@example.test` | Native Malay/English, advanced Chinese | Alternative reciprocal candidate |
-
-The seed includes varied interests and learning levels plus accepted and pending relationship states. Credentials are **DEMO ONLY** and are never created automatically in production.
-
-- Screenshot plan: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)
-- Railway-ready; live demo URL will be added only after a real deployment.
-
-## Production Start
-
-Development uses Flask's server. A Linux production service uses Gunicorn:
-
-```bash
-python -m flask --app run:app db upgrade
-python -m flask --app run:app seed-languages
-gunicorn --bind 0.0.0.0:$PORT --workers 2 wsgi:app
-```
-
-Health check: `GET /health` → `{"service":"CultureMate","status":"ok"}`. See [Deployment Guide](docs/DEPLOYMENT.md) before publishing.
 
 ## Limitations
 
-- Local development defaults to SQLite; Railway deployment is configured for managed PostgreSQL.
-- A live fresh-PostgreSQL migration run remains a deployment-time verification because no local PostgreSQL service is bundled.
-- Partner ranking currently performs Python-side scoring and should be optimized for a substantially larger candidate pool.
-- The Agent has no persistent chat history, streaming, write actions or distributed per-user rate limit.
-- Prompt Injection risk cannot be completely eliminated.
-- No public live-demo URL is currently included.
+- The Agent is intentionally stateless, non-streaming and read-only.
+- Matching is deterministic rule scoring, not a learned recommendation model.
+- Partner ranking currently performs Python-side scoring and would need optimization for a substantially larger candidate pool.
+- Local development defaults to SQLite; the live deployment uses PostgreSQL.
+- Distributed rate limiting and persistent Agent conversation history are outside this portfolio scope.
+- Prompt Injection risk cannot be eliminated completely; the project uses explicit tools, validation, trusted context and untrusted-data labeling as defense in depth.

@@ -2,6 +2,29 @@ const revealItems = document.querySelectorAll(
   ".culture-hero > *, .manifesto, .principles article, .person-card, .partner-card, .invitation-card, .form-card, .form-section"
 );
 
+document.querySelectorAll("[data-assistant-form]").forEach((form) => {
+  form.addEventListener("submit", () => {
+    if (!form.checkValidity()) return;
+
+    const button = form.querySelector("[data-assistant-submit]");
+    const output = document.querySelector("[data-assistant-output]");
+    const loading = output?.querySelector("[data-assistant-loading]");
+
+    form.setAttribute("aria-busy", "true");
+    if (button) {
+      button.disabled = true;
+      button.textContent = button.dataset.loadingLabel || "Thinking...";
+    }
+    if (output && loading) {
+      output.setAttribute("aria-busy", "true");
+      output.querySelectorAll("[data-assistant-state]").forEach((state) => {
+        state.hidden = true;
+      });
+      loading.hidden = false;
+    }
+  });
+});
+
 const showAllRevealItems = () => {
   revealItems.forEach((item) => item.classList.add("is-visible"));
 };

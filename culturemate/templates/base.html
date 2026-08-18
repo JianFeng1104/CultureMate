@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}CultureMate{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css', v='final-portfolio') }}">
 </head>
 <body>
   <header class="site-header">
@@ -32,6 +32,6 @@
     {% block content %}{% endblock %}
   </main>
   <footer><div class="footer-inner"><strong>CultureMate</strong><p>语言是开始，理解是目的。</p><small>Made for curious people · 2026</small></div></footer>
-  <script src="{{ url_for('static', filename='js/app.js', v='1.7.1-preview-fix') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js', v='final-portfolio') }}" defer></script>
 </body>
 </html>
