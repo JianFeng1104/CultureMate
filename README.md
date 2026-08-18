@@ -128,8 +128,8 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 
-$env:CULTUREMATE_ENV = "development"
-$env:CULTUREMATE_SECRET_KEY = "local-development-only"
+# One-time local configuration. Edit .env and add your own values.
+Copy-Item .env.example .env
 
 python -m flask --app run:app db upgrade
 python -m flask --app run:app seed-languages
@@ -148,7 +148,7 @@ Open <http://127.0.0.1:5001>. The E-drive workflow remains available:
 
 ## Environment Variables
 
-Use [.env.example](.env.example) as a reference; do not commit a populated `.env` file.
+For local development, copy [.env.example](.env.example) to the ignored `.env` file once and edit it locally. `.env` is local only and ignored by Git. Flask startup and the manual Agent smoke script load it automatically, so reopening PowerShell no longer requires setting the same variables again. Existing PowerShell/OS variables take precedence, and production continues to use hosting-platform variables. The application still starts without `.env`; never commit a populated `.env` file.
 
 | Variable | Required | Purpose |
 |---|---:|---|
@@ -178,7 +178,7 @@ Alembic owns Schema changes. `seed-languages` owns the fixed language catalog. P
 ## DeepSeek Agent
 
 ```powershell
-$env:DEEPSEEK_API_KEY = "your-local-key"
+# Put DEEPSEEK_API_KEY in the ignored .env file, then restart the app.
 python -m flask --app run:app run --port 5001
 ```
 
