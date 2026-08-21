@@ -21,7 +21,8 @@ def test_guest_home_preview_and_javascript_are_browser_usable(client):
     page = response.get_data(as_text=True)
 
     assert response.status_code == 200
-    assert "学习一门语言" in page
+    assert "Find Your Language" in page
+    assert "Exchange Partner" in page
     assert "创建语言资料" in page
 
     script = client.get("/static/js/app.js")

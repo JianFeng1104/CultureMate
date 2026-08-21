@@ -2,7 +2,7 @@
 {% block title %}{{ profile_user.display_name }} · CultureMate{% endblock %}
 {% block content %}
 <article class="public-profile">
-  <section class="identity-panel"><span class="profile-avatar">{{ profile_user.display_name[0]|upper }}</span><p class="eyebrow">CULTUREMATE PROFILE</p><h1>{{ profile_user.display_name }}</h1><span class="username">@{{ profile_user.username }}</span><p>{{ profile_user.bio or '这位用户还没有填写个人简介。' }}</p>
+  <section class="identity-panel"><span class="profile-avatar avatar-orbit"><span>{{ profile_user.display_name[0]|upper }}</span><i aria-hidden="true"></i></span><p class="eyebrow">CULTUREMATE PROFILE</p><h1>{{ profile_user.display_name }}</h1><span class="username">@{{ profile_user.username }}</span><p>{{ profile_user.bio or '这位用户还没有填写个人简介。' }}</p>
     {% if profile_user.interests %}<div class="tags">{% for tag in profile_user.interests %}<span>{{ tag }}</span>{% endfor %}</div>{% endif %}
   </section>
   <section class="language-panel">

@@ -1,9 +1,10 @@
 # CultureMate Portfolio Screenshots
 
-Captured from the locally running Flask application at a 1440 × 1000 desktop viewport using only `seed-demo` data.
+Captured from the locally running Flask application at desktop viewport sizes using only isolated `seed-demo` data.
 
 | File | Page | What it demonstrates |
 |---|---|---|
+| `landing.png` | Public landing | Cultural-magazine hero, language postcard collage and matching model |
 | `profile.png` | Public profile | Display name, bio, interests, native language and learning level |
 | `discover.png` | Discover | Reciprocal-first ranking with Emma at 90% and Amir at 80% |
 | `partner-profile.png` | Partner profile | Safe public fields and the deterministic `/60`, `/30`, `/10` breakdown |

@@ -2,6 +2,7 @@
 
 本目录中的 PNG 均来自当前 Flask 项目的本地运行页面，使用 `seed-demo` 生成的虚构数据：
 
+- `landing.png`
 - `profile.png`
 - `discover.png`
 - `partner-profile.png`

@@ -18,6 +18,12 @@ CultureMate is a personal portfolio project focused on relational language profi
 
 ## Product Preview
 
+### Product landing
+
+![CultureMate product landing](docs/screenshots/landing.png)
+
+The public landing page explains the real `/60`, `/30`, `/10` matching model and read-only assistant boundary through a responsive cultural-magazine and postcard interface.
+
 ### Reciprocal partner discovery
 
 ![CultureMate reciprocal partner discovery](docs/screenshots/discover.png)
@@ -186,7 +192,7 @@ python -m pytest -q
 python -m pip check
 ```
 
-Current local result: **128 passed**.
+Current local result: **132 passed**.
 
 Automated tests use fake provider clients and do not call the real DeepSeek API. Coverage includes authentication, profile validation, relationship lifecycle, foreign keys, migrations, Match Engine ranking, trusted Agent context, Prompt Injection hardening and presentation security.
 

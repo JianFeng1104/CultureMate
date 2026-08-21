@@ -1,27 +1,24 @@
 {% extends "base.html" %}
 {% block title %}CultureMate · 语言文化交流平台{% endblock %}
 {% block content %}
-<section class="culture-hero">
-  <div class="hero-heading">
-    <p class="eyebrow">LANGUAGE EXCHANGE, AT A HUMAN PACE.</p>
-    <h1>学习一门语言，<br><em>从认识一个人开始。</em></h1>
+<section class="exchange-hero">
+  <div class="culture-edition" data-reveal><span>ISSUE 01</span><span>PEOPLE · LANGUAGE · CULTURE</span><span>2026</span></div>
+  <div class="exchange-title" data-reveal><p class="eyebrow">MEET BEYOND TRANSLATION</p><h1>Find Your Language<br><em>Exchange Partner</em></h1></div>
+  <div class="exchange-story" data-reveal><p>学习一门语言，从认识一个具体的人开始。看见彼此会什么、想学什么，也看见你们可能共同喜欢什么。</p><div class="button-row"><a class="button button-primary" href="{{ url_for('auth.register') }}">创建语言资料 <span aria-hidden="true">↗</span></a><a class="button button-ghost" href="{{ url_for('auth.login') }}">登录 Demo</a></div></div>
+  <div class="culture-collage" data-reveal>
+    <figure><img src="{{ url_for('static', filename='img/cafe-conversation.jpg') }}" alt="朋友在咖啡馆进行语言交流"><figcaption>CONVERSATION / 001</figcaption></figure>
+    <div class="word-card word-card-one"><strong>你好</strong><span>nǐ hǎo</span></div>
+    <div class="word-card word-card-two"><strong>Hello</strong><span>start here</span></div>
+    <div class="match-stamp"><span>60</span><small>LANGUAGE</small><i>+</i><span>30</span><small>INTEREST</small><i>+</i><span>10</span><small>LEVEL</small></div>
   </div>
-  <div class="hero-aside">
-    <p>分享你会的语言、想学的语言和真正感兴趣的话题。我们展示可能合拍的人，认识谁由你自己决定。</p>
-    <div class="button-row"><a class="button button-primary" href="{{ url_for('auth.register') }}">创建语言资料</a><a class="text-link" href="{{ url_for('auth.login') }}">已有账号 →</a></div>
+</section>
+<div class="language-ribbon" aria-label="多语言问候"><div><span>HELLO</span><span>你好</span><span>BONJOUR</span><span>こんにちは</span><span>HOLA</span><span>안녕하세요</span><span>HELLO</span><span>你好</span></div></div>
+<section class="culture-features" aria-labelledby="culture-features-title">
+  <header data-reveal><p class="eyebrow">A BETTER WAY TO MEET</p><h2 id="culture-features-title">共同语言之外，<br><em>还有共同话题。</em></h2></header>
+  <div class="culture-bento">
+    <article class="language-feature" data-reveal><span>01 / LANGUAGE</span><h3>Language Matching</h3><p>双向互补排在前面，单向匹配也如实说明。语言方向永远来自真实资料。</p><div aria-hidden="true"><b>EN</b><i>⇄</i><b>中</b></div></article>
+    <article class="interest-feature" data-reveal><span>02 / INTEREST</span><h3>Interest Matching</h3><p>旅行、电影、摄影——只展示双方确实拥有的共同兴趣。</p><div class="topic-cloud"><b>TRAVEL</b><b>FILM</b><b>FOOD</b><b>PHOTO</b></div></article>
+    <article class="assistant-feature" data-reveal><span>03 / ASSISTANT</span><h3>Read-only Match Assistant</h3><p>用自然语言查询真实资料。只读，不发送邀请，也不替你建立关系。</p><a href="{{ url_for('auth.register') }}">START A CONVERSATION →</a></article>
   </div>
-  <figure class="hero-photo">
-    <img src="{{ url_for('static', filename='img/cafe-conversation.jpg') }}" alt="几位朋友在咖啡馆轻松交谈">
-    <figcaption><span>Conversation, not conversion.</span><span>让一次真实对话，成为学习的开始。</span></figcaption>
-  </figure>
-</section>
-<section class="manifesto">
-  <p class="eyebrow">A BETTER WAY TO MEET</p>
-  <h2>不替你做决定，也不制造虚假的亲密。<br>只是让两个愿意交流的人，更容易遇见。</h2>
-</section>
-<section class="principles">
-  <article><span>写资料</span><h2>先介绍真实的自己</h2><p>选择母语、学习语言和兴趣。不要求证件，也无需公开真实姓名。</p></article>
-  <article><span>找伙伴</span><h2>看见互补，也看见兴趣</h2><p>语言互补只是线索；生活方式和共同话题同样重要。</p></article>
-  <article><span>发邀请</span><h2>关系由双方确认</h2><p>每一次邀请都可以接受或拒绝，平台不会自动建立伙伴关系。</p></article>
 </section>
 {% endblock %}

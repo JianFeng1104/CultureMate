@@ -9,9 +9,10 @@
   <button class="button button-dark" type="submit">筛选</button>
   {% if native_filter or learning_filter or interest_filter %}<a href="{{ url_for('main.discover') }}">清除</a>{% endif %}
 </form>
+<section class="metric-grid" aria-label="发现概览"><article><span>符合条件</span><strong>{{ result.pagination.total }}</strong><small>完整公开资料</small></article><article><span>本页互补匹配</span><strong>{{ result['items']|selectattr('match.reciprocal_match')|list|length }}</strong><small>双向语言互补</small></article><article><span>排序方式</span><strong>Score</strong><small>互补优先 · 稳定排序</small></article></section>
 {% if result['items'] %}<div class="people-grid">{% for card in result['items'] %}
-  <article class="person-card {% if card.match.reciprocal_match %}exact-card{% endif %}">
-    <div class="person-top"><span class="card-avatar">{{ card.profile.display_name[0]|upper }}</span><span class="match-score">{% if card.match.reciprocal_match %}互补匹配 · {% endif %}{{ card.match.score }}%</span></div>
+  <article class="person-card {% if card.match.reciprocal_match %}exact-card{% endif %}" data-reveal>
+    <div class="person-top"><span class="card-avatar avatar-orbit"><span>{{ card.profile.display_name[0]|upper }}</span><i aria-hidden="true"></i></span><span class="match-score">{% if card.match.reciprocal_match %}互补匹配 · {% endif %}{{ card.match.score }}%</span></div>
     <h2><a href="{{ url_for('main.public_profile', user_id=card.profile.user_id) }}">{{ card.profile.display_name }}</a></h2><span class="username">@{{ card.profile.username }}</span>
     <p class="match-reason">{{ card.match.reasons[0] if card.match.reasons else '资料完整，可查看后自主决定是否邀请' }}</p>
     {% if card.match.reasons|length > 1 %}<p class="secondary-reason">{{ card.match.reasons[1] }}</p>{% endif %}

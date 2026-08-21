@@ -1,5 +1,16 @@
+document.documentElement.classList.add("has-motion");
+
+document.querySelectorAll("[data-nav-toggle]").forEach((toggle) => {
+  const nav = document.querySelector("[data-primary-nav]");
+  toggle.addEventListener("click", () => {
+    const isOpen = toggle.getAttribute("aria-expanded") === "true";
+    toggle.setAttribute("aria-expanded", String(!isOpen));
+    nav?.classList.toggle("is-open", !isOpen);
+  });
+});
+
 const revealItems = document.querySelectorAll(
-  ".culture-hero > *, .manifesto, .principles article, .person-card, .partner-card, .invitation-card, .form-card, .form-section"
+  "[data-reveal], .invitation-card, .form-card, .form-section"
 );
 
 document.querySelectorAll("[data-assistant-form]").forEach((form) => {
@@ -9,6 +20,7 @@ document.querySelectorAll("[data-assistant-form]").forEach((form) => {
     const button = form.querySelector("[data-assistant-submit]");
     const output = document.querySelector("[data-assistant-output]");
     const loading = output?.querySelector("[data-assistant-loading]");
+    const thinkingText = loading?.querySelector("[data-thinking-text]");
 
     form.setAttribute("aria-busy", "true");
     if (button) {
@@ -21,6 +33,11 @@ document.querySelectorAll("[data-assistant-form]").forEach((form) => {
         state.hidden = true;
       });
       loading.hidden = false;
+      let dots = 1;
+      window.setInterval(() => {
+        dots = (dots % 3) + 1;
+        if (thinkingText) thinkingText.textContent = `Thinking${".".repeat(dots)}`;
+      }, 420);
     }
   });
 });
@@ -51,7 +68,7 @@ if (
 
     // Some embedded or background browsers do not deliver intersection events.
     // Content must remain usable even when the enhancement cannot run.
-    window.setTimeout(showAllRevealItems, 1200);
+    window.setTimeout(showAllRevealItems, 700);
   } catch (_error) {
     showAllRevealItems();
   }
